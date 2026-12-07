@@ -1602,25 +1602,33 @@
 
                 const pendingKeys = new Set(getCloudQueue().map(x => x.syncKey));
 
-                ['R', 'NR'].forEach(tabKey => {
-                    const remoteMap = data[tabKey] || {};
-                    appState[tabKey].forEach(item => {
-                        const rRow = remoteMap[item.id];
-                        if (!rRow) return;
+                const hasAnyRemoteRow = ['R', 'NR'].some(t => data[t] && Object.keys(data[t]).length > 0);
+                if (hasAnyRemoteRow) {
+                    ['R', 'NR'].forEach(tabKey => {
+                        const remoteMap = data[tabKey] || {};
+                        appState[tabKey].forEach(item => {
+                            const rRow = remoteMap[item.id];
+                            if (!rRow) return;
 
-                        item.invAnterior = Number(rRow.invAnterior) || 0;
+                            const remoteInv = Number(rRow.invAnterior);
+                            if (Number.isFinite(remoteInv) && remoteInv > 0) {
+                                item.invAnterior = remoteInv;
+                            } else if ((Number(item.invAnterior) || 0) === 0) {
+                                item.invAnterior = getInitialCarryover(currentPunto, tabKey, item.id);
+                            }
 
-                        const syncKey = `${currentPunto}_${appState.date}_${tabKey}_${item.id}`;
-                        if (!pendingKeys.has(syncKey)) {
-                            item.ingreso = rRow.ingreso !== '' ? String(rRow.ingreso) : '';
-                            item.refil = rRow.refil !== '' ? String(rRow.refil) : '';
-                            item.ajuste = rRow.ajuste !== '' ? String(rRow.ajuste) : '';
-                            item.faltante = rRow.faltante !== '' ? String(rRow.faltante) : '';
-                            item.merma = rRow.merma !== '' ? String(rRow.merma) : '';
-                            item.cierre = rRow.cierre !== '' ? String(rRow.cierre) : '';
-                        }
+                            const syncKey = `${currentPunto}_${appState.date}_${tabKey}_${item.id}`;
+                            if (!pendingKeys.has(syncKey)) {
+                                if (rRow.ingreso !== '' && rRow.ingreso !== undefined && rRow.ingreso !== null) item.ingreso = String(rRow.ingreso);
+                                if (rRow.refil !== '' && rRow.refil !== undefined && rRow.refil !== null) item.refil = String(rRow.refil);
+                                if (rRow.ajuste !== '' && rRow.ajuste !== undefined && rRow.ajuste !== null) item.ajuste = String(rRow.ajuste);
+                                if (rRow.faltante !== '' && rRow.faltante !== undefined && rRow.faltante !== null) item.faltante = String(rRow.faltante);
+                                if (rRow.merma !== '' && rRow.merma !== undefined && rRow.merma !== null) item.merma = String(rRow.merma);
+                                if (rRow.cierre !== '' && rRow.cierre !== undefined && rRow.cierre !== null) item.cierre = String(rRow.cierre);
+                            }
+                        });
                     });
-                });
+                }
 
                 if (data.weekdayHistory) {
                     remoteWeekdayHistory = {
