@@ -54,13 +54,25 @@
         .drive-table th, .drive-table td {
             white-space: nowrap;
         }
+        .drive-table th.col-prod, .drive-table td.col-prod {
+            white-space: normal;
+            max-width: 132px;
+            min-width: 112px;
+            line-height: 1.15;
+        }
+        @media (min-width: 640px) {
+            .drive-table th.col-prod, .drive-table td.col-prod {
+                max-width: 195px;
+                min-width: 150px;
+            }
+        }
     </style>
 </head>
 <body class="text-stone-900 antialiased pb-32 select-none sm:select-auto">
 
     <!-- ENCABEZADO SUPERIOR LUMINOSO CON ACENTO DE MARCA (DIFERENTE A LA APP DE MUESTREO) -->
     <header id="appHeader" class="bg-white sticky top-0 z-30 shadow-xs border-b-2 border-teal-700 transition-colors duration-200">
-        <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-3 space-y-3">
+        <div class="max-w-6xl mx-auto px-2 sm:px-4 pt-3 pb-3 space-y-3">
             <!-- Fila 1: Identidad de Bodega + Acciones de Nube -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div class="flex items-center gap-3 min-w-0">
@@ -129,7 +141,7 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+    <main class="max-w-6xl mx-auto px-2 sm:px-4 pt-3 space-y-3">
 
         <!-- PANEL DE CONTROL DE JORNADA + CONMUTADOR CAPTURA / MODO VISTA -->
         <section class="bg-white rounded-3xl p-4 shadow-xs border border-stone-200/90 space-y-3.5">
@@ -302,7 +314,7 @@
                             <tr class="bg-stone-900 text-white text-[11px] uppercase tracking-wider">
                                 <th class="py-2.5 px-2 text-center border-r border-stone-700">#</th>
                                 <th class="py-2.5 px-2.5 text-center border-r border-stone-700">ID</th>
-                                <th class="py-2.5 px-3 text-left border-r border-stone-700 sticky left-0 bg-stone-900 z-10">Nombre del Producto</th>
+                                <th class="col-prod py-2 px-2 text-left border-r border-stone-700 sticky left-0 bg-stone-900 z-10">Producto</th>
                                 <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Inv. Ant.</th>
                                 <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Ingreso</th>
                                 <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Refil</th>
@@ -373,7 +385,7 @@
 
     <!-- BARRA INFERIOR DE EXPORTACIÓN (EXCEL, PDF Y WHATSAPP) -->
     <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-300 p-2.5 sm:p-3 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-        <div class="max-w-5xl mx-auto grid grid-cols-3 gap-2">
+        <div class="max-w-6xl mx-auto grid grid-cols-3 gap-2">
             <!-- Botón 1: Descargar Excel (.xlsx) -->
             <button type="button" id="exportExcelBtn" onclick="exportToExcel()"
                 class="bg-teal-800 hover:bg-teal-900 active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
@@ -629,16 +641,25 @@
                             R: parsed.R,
                             NR: parsed.NR
                         };
-                        if (dateIso === TODAY_PREFILLED_DATE) {
-                            const anyEntered = ['R', 'NR'].some(t =>
-                                appState[t].some(it => it.ingreso !== '' || it.refil !== '' || it.ajuste !== '' || it.faltante !== '' || it.merma !== '' || it.cierre !== '')
-                            );
-                            if (!anyEntered && TODAY_PREFILLED_BY_PUNTO[punto]) {
-                                appState.R = JSON.parse(JSON.stringify(TODAY_PREFILLED_BY_PUNTO[punto].R));
-                                appState.NR = JSON.parse(JSON.stringify(TODAY_PREFILLED_BY_PUNTO[punto].NR));
-                                saveLocalDayState();
-                                return true;
-                            }
+                        if (dateIso === TODAY_PREFILLED_DATE && TODAY_PREFILLED_BY_PUNTO[punto]) {
+                            ['R', 'NR'].forEach(t => {
+                                const refList = TODAY_PREFILLED_BY_PUNTO[punto][t] || [];
+                                const refMap = {};
+                                refList.forEach(r => { refMap[r.id] = r; });
+                                appState[t].forEach(it => {
+                                    const ref = refMap[it.id];
+                                    if (!ref) return;
+                                    it.invAnterior = ref.invAnterior;
+                                    if (it.ingreso === '' && ref.ingreso !== '') it.ingreso = ref.ingreso;
+                                    if (it.refil === '' && ref.refil !== '') it.refil = ref.refil;
+                                    if (it.ajuste === '' && ref.ajuste !== '') it.ajuste = ref.ajuste;
+                                    if (it.faltante === '' && ref.faltante !== '') it.faltante = ref.faltante;
+                                    if (it.merma === '' && ref.merma !== '') it.merma = ref.merma;
+                                    if (it.cierre === '' && ref.cierre !== '') it.cierre = ref.cierre;
+                                });
+                            });
+                            saveLocalDayState();
+                            return true;
                         }
                         ['R', 'NR'].forEach(tab => {
                             const carryMap = findLatestLocalCierreCarryover(punto, dateIso, tab);
@@ -1344,7 +1365,7 @@
                 <tr class="${rowBg} transition-colors">
                     <td class="py-2 px-2 text-center text-stone-500 font-semibold border-r border-stone-200">${item.num}</td>
                     <td class="py-2 px-2.5 text-center font-bold text-stone-600 border-r border-stone-200">${item.id}</td>
-                    <td class="py-2 px-3 font-extrabold text-stone-900 border-r border-stone-200 sticky left-0 ${rowBg} z-10">${escapeHTML(item.nombre)}</td>
+                    <td class="col-prod py-1.5 sm:py-2 px-2 font-extrabold text-stone-900 border-r border-stone-200 sticky left-0 ${rowBg} z-10">${escapeHTML(item.nombre)}</td>
                     <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${fmtInt(m.invAnt)}</td>
                     <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.ingreso) ? fmtInt(m.ingreso) : ''}</td>
                     <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.refil) ? fmtInt(m.refil) : ''}</td>
