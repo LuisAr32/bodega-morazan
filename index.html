@@ -54,13 +54,25 @@
         .drive-table th, .drive-table td {
             white-space: nowrap;
         }
+        .drive-table th.col-prod, .drive-table td.col-prod {
+            white-space: normal;
+            max-width: 132px;
+            min-width: 112px;
+            line-height: 1.15;
+        }
+        @media (min-width: 640px) {
+            .drive-table th.col-prod, .drive-table td.col-prod {
+                max-width: 195px;
+                min-width: 150px;
+            }
+        }
     </style>
 </head>
 <body class="text-stone-900 antialiased pb-32 select-none sm:select-auto">
 
     <!-- ENCABEZADO SUPERIOR LUMINOSO CON ACENTO DE MARCA (DIFERENTE A LA APP DE MUESTREO) -->
     <header id="appHeader" class="bg-white sticky top-0 z-30 shadow-xs border-b-2 border-teal-700 transition-colors duration-200">
-        <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-3 space-y-3">
+        <div class="max-w-6xl mx-auto px-2 sm:px-4 pt-3 pb-3 space-y-3">
             <!-- Fila 1: Identidad de Bodega + Acciones de Nube -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div class="flex items-center gap-3 min-w-0">
@@ -129,10 +141,10 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+    <main class="max-w-6xl mx-auto px-2 sm:px-4 pt-3 space-y-3">
 
         <!-- PANEL DE CONTROL DE JORNADA + CONMUTADOR CAPTURA / MODO VISTA -->
-        <section class="bg-white rounded-3xl p-4 shadow-xs border border-stone-200/90 space-y-3.5">
+        <section class="bg-white rounded-3xl p-3 sm:p-4 shadow-xs border border-stone-200/90 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="captureDate" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
@@ -211,22 +223,22 @@
         </section>
 
         <!-- CINTA DE INDICADORES HORIZONTALES CON BORDE LATERAL -->
-        <section class="grid grid-cols-3 gap-2.5">
-            <div id="kpiCard1" class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-teal-700">
+        <section class="grid grid-cols-3 gap-2">
+            <div id="kpiCard1" class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-stone-200 border-l-4 border-l-teal-700">
                 <span class="block text-[10px] sm:text-[11px] font-bold text-stone-500 uppercase">En Movimiento</span>
                 <div class="mt-0.5 flex items-baseline gap-1">
                     <span id="kpiActiveCount" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</span>
                     <span id="kpiTotalCatalog" class="text-xs font-semibold text-stone-400">/ 53</span>
                 </div>
             </div>
-            <div class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-orange-500">
+            <div class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-stone-200 border-l-4 border-l-orange-500">
                 <span class="block text-[10px] sm:text-[11px] font-bold text-orange-700 uppercase">Falta Cierre</span>
                 <div class="mt-0.5 flex items-baseline gap-1">
                     <span id="kpiPendingClose" class="text-xl sm:text-2xl font-extrabold text-orange-700">0</span>
                     <span class="text-[11px] font-semibold text-stone-400">ítems</span>
                 </div>
             </div>
-            <div class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-stone-900">
+            <div class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-stone-200 border-l-4 border-l-stone-900">
                 <span class="block text-[10px] sm:text-[11px] font-bold text-stone-500 uppercase">Venta Total</span>
                 <div class="mt-0.5">
                     <span id="kpiTotalDollars" class="text-lg sm:text-2xl font-extrabold text-teal-800">$0.00</span>
@@ -235,7 +247,7 @@
         </section>
 
         <!-- BUSCADOR Y PÍLDORAS DE FILTRO -->
-        <section class="space-y-2.5">
+        <section class="space-y-2">
             <div class="relative w-full">
                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -281,38 +293,38 @@
         <!-- ======================================================= -->
         <!-- PANTALLA 2: MODO VISTA (TABLA ESTILO DRIVE SOLO LECTURA)-->
         <!-- ======================================================= -->
-        <section id="viewOnlyContainer" class="hidden space-y-2.5" aria-label="Tabla de consulta de solo lectura">
-            <div class="bg-teal-50 border border-teal-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-xs font-bold text-teal-950">
+        <section id="viewOnlyContainer" class="hidden space-y-2" aria-label="Tabla de consulta de solo lectura">
+            <div class="bg-teal-50 border border-teal-200 rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-teal-950">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                     </svg>
                     <span>Modo Vista (Solo lectura): consulta el avance tipo hoja de Drive sin riesgo de editar celdas.</span>
                 </div>
-                <span class="bg-teal-800 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shrink-0">
+                <span class="bg-teal-800 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full shrink-0">
                     SOLO VER
                 </span>
             </div>
 
-            <div class="bg-white rounded-3xl shadow-xs border border-stone-300 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-xs border border-stone-300 overflow-hidden">
                 <div class="drive-table-wrap">
-                    <table class="drive-table w-full text-xs border-collapse">
+                    <table class="drive-table w-full text-[11px] sm:text-xs border-collapse">
                         <thead>
-                            <tr class="bg-stone-900 text-white text-[11px] uppercase tracking-wider">
-                                <th class="py-2.5 px-2 text-center border-r border-stone-700">#</th>
-                                <th class="py-2.5 px-2.5 text-center border-r border-stone-700">ID</th>
-                                <th class="py-2.5 px-3 text-left border-r border-stone-700 sticky left-0 bg-stone-900 z-10">Nombre del Producto</th>
-                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Inv. Ant.</th>
-                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Ingreso</th>
-                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Refil</th>
-                                <th class="py-2.5 px-2.5 text-right bg-cyan-900 border-r border-cyan-800">Disponible</th>
-                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Ajuste</th>
-                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Faltante</th>
-                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Merma</th>
-                                <th class="py-2.5 px-2.5 text-right bg-orange-300 text-stone-950 border-r border-orange-400">Cierre</th>
-                                <th class="py-2.5 px-2.5 text-right bg-teal-900 border-r border-teal-800">Unds Vend.</th>
-                                <th class="py-2.5 px-3 text-right bg-amber-300 text-stone-950 font-extrabold">Venta $</th>
+                            <tr class="bg-stone-900 text-white text-[10px] sm:text-[11px] uppercase tracking-wider">
+                                <th class="py-2 px-1.5 text-center border-r border-stone-700">#</th>
+                                <th class="py-2 px-1.5 text-center border-r border-stone-700">ID</th>
+                                <th class="col-prod py-2 px-2 text-left border-r border-stone-700 sticky left-0 bg-stone-900 z-10">Producto</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-teal-800 border-r border-teal-700">Inv. Ant.</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-teal-800 border-r border-teal-700">Ingreso</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-teal-800 border-r border-teal-700">Refil</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-cyan-900 border-r border-cyan-800">Disp.</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Ajuste</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Falt.</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Merma</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-orange-300 text-stone-950 border-r border-orange-400">Cierre</th>
+                                <th class="py-2 px-1.5 sm:px-2 text-right bg-teal-900 border-r border-teal-800">Vend.</th>
+                                <th class="py-2 px-2 sm:px-2.5 text-right bg-amber-300 text-stone-950 font-extrabold">Venta $</th>
                             </tr>
                         </thead>
                         <tbody id="viewOnlyTableBody" class="divide-y divide-stone-200">
@@ -372,8 +384,8 @@
     </main>
 
     <!-- BARRA INFERIOR DE EXPORTACIÓN (EXCEL, PDF Y WHATSAPP) -->
-    <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-300 p-2.5 sm:p-3 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-        <div class="max-w-5xl mx-auto grid grid-cols-3 gap-2">
+    <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-300 p-2 sm:p-3 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <div class="max-w-6xl mx-auto grid grid-cols-3 gap-2">
             <!-- Botón 1: Descargar Excel (.xlsx) -->
             <button type="button" id="exportExcelBtn" onclick="exportToExcel()"
                 class="bg-teal-800 hover:bg-teal-900 active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
@@ -486,14 +498,12 @@
         // ==========================================
         // 1. CONFIGURACIÓN Y CATÁLOGO OFICIAL (R y NR)
         // ==========================================
-        // PEGA AQUÍ LA URL /exec DE TU GOOGLE APPS SCRIPT DESPLEGADO:
         const BODEGA_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqdnrHclmbgf0DlRb53kcT0RsT0zEG3VQynHq-9taAQg3zfenNfV01NFV18kCgaGg/exec';
 
         const VALID_PUNTOS = ['CORINTO', 'GOTERA', 'JOCORO', 'JOCOAITIQUE'];
 
         const OFFICIAL_CATALOG = {"R": [{"num": 1, "id": 73, "nombre": "PAPA GRANDE LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.35, "categoria": "VERDURAS"}, {"num": 2, "id": 90, "nombre": "PAPA PEQUEÑA LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.2, "categoria": "VERDURAS"}, {"num": 3, "id": 98, "nombre": "PAPA RUSSET LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.5, "categoria": "VERDURAS"}, {"num": 4, "id": 99, "nombre": "TOMATE GRANDE 20 UNDS", "presentacion": "GRANDE", "unidadVenta": 20.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 5, "id": 100, "nombre": "TOMATE MEDIANO 25 UNDS", "presentacion": "MEDIANO", "unidadVenta": 25.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 6, "id": 101, "nombre": "TOMATE PEQUEÑO 35 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 35.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 7, "id": 102, "nombre": "CEBOLLA BLANCA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 8, "id": 103, "nombre": "CEBOLLA MORADA MEDIANA 6 UNDS", "presentacion": "MEDIANO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 9, "id": 104, "nombre": "CEBOLLA MORADA PEQUEÑA 8 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 8.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 10, "id": 105, "nombre": "CEBOLLA AMARILLA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 11, "id": 107, "nombre": "ZANAHORIA LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.25, "categoria": "VERDURAS"}, {"num": 12, "id": 110, "nombre": "CHILE VERDE 12 UNDS", "presentacion": "UNICO", "unidadVenta": 12.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 13, "id": 106, "nombre": "REPOLLO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.25, "categoria": "VERDURAS"}, {"num": 14, "id": 27, "nombre": "REPOLLO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 15, "id": 109, "nombre": "PEPINO 6 UNDS", "presentacion": "UNICO", "unidadVenta": 6.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 16, "id": 111, "nombre": "GÜISQUIL GRANDE 5 UNDS", "presentacion": "GRANDE", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 17, "id": 112, "nombre": "GÜISQUIL MEDIANO 7 UNDS", "presentacion": "MEDIANO", "unidadVenta": 7.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 18, "id": 91, "nombre": "LECHUGA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.5, "categoria": "VERDURAS"}, {"num": 19, "id": 92, "nombre": "LECHUGA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.4, "categoria": "VERDURAS"}, {"num": 20, "id": 93, "nombre": "LECHUGA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.2, "categoria": "VERDURAS"}, {"num": 21, "id": 117, "nombre": "EJOTE LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 22, "id": 60, "nombre": "BRÓCOLI PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "VERDURAS"}, {"num": 23, "id": 108, "nombre": "COLIFLOR GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 24, "id": 113, "nombre": "RÁBANO MEDIANO 8 UNDS", "presentacion": "MEDIANO", "unidadVenta": 8.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 25, "id": 114, "nombre": "RÁBANO PEQUEÑO 10 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 10.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 26, "id": 132, "nombre": "ELOTE DULCE AMARILLO B. GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.2, "categoria": "VERDURAS"}, {"num": 27, "id": 133, "nombre": "ELOTE DULCE AMARILLO B. PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 28, "id": 118, "nombre": "ZUCHINNI GRANDE 3 UNDS", "presentacion": "GRANDE", "unidadVenta": 3.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 29, "id": 119, "nombre": "ZUCHINNI MEDIANO 4 UNDS", "presentacion": "MEDIANO", "unidadVenta": 4.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 30, "id": 115, "nombre": "BERENJENA GRANDE 4 UNDS", "presentacion": "GRANDE", "unidadVenta": 4.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 31, "id": 116, "nombre": "BERENJENA PEQUEÑA 5 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 32, "id": 120, "nombre": "REMOLACHA 5 UNDS", "presentacion": "UNICO", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 33, "id": 131, "nombre": "AJO 3 REDES", "presentacion": "UNICO", "unidadVenta": 3.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 34, "id": 39, "nombre": "APIO MANOJO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.25, "categoria": "HIERBAS"}, {"num": 35, "id": 38, "nombre": "APIO MANOJO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.0, "categoria": "HIERBAS"}, {"num": 36, "id": 124, "nombre": "PLÁTANO GRANDE 5 UNDS", "presentacion": "GRANDE", "unidadVenta": 5.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 37, "id": 125, "nombre": "PLÁTANO MEDIANO 6 UNDS", "presentacion": "MEDIANO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 38, "id": 126, "nombre": "PLÁTANO PEQUEÑO 8 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 8.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 39, "id": 130, "nombre": "PIÑA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.9, "categoria": "FRUTAS"}, {"num": 40, "id": 129, "nombre": "PIÑA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.5, "categoria": "FRUTAS"}, {"num": 41, "id": 135, "nombre": "LICHA 25 UNDS", "presentacion": "UNICO", "unidadVenta": 25.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 42, "id": 127, "nombre": "LIMÓN 16 UNDS", "presentacion": "UNICO", "unidadVenta": 16.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 43, "id": 134, "nombre": "BANANA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 44, "id": 128, "nombre": "NARANJA 7 UNDS", "presentacion": "UNICO", "unidadVenta": 7.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 45, "id": 121, "nombre": "TAMARINDO LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.9, "categoria": "FRUTAS"}, {"num": 46, "id": 123, "nombre": "JAMAICA 4 OZ", "presentacion": "UNICO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 47, "id": 140, "nombre": "MANDARINA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 48, "id": 137, "nombre": "SANDÍA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.5, "categoria": "FRUTAS"}, {"num": 49, "id": 138, "nombre": "SANDÍA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.8, "categoria": "FRUTAS"}, {"num": 50, "id": 122, "nombre": "MARACUYÁ 3 UNDS", "presentacion": "UNICO", "unidadVenta": 3.0, "precio": 0.9, "categoria": "FRUTAS"}, {"num": 51, "id": 139, "nombre": "GRANADILLA NACIONAL 5 UNDS", "presentacion": "UNICO", "unidadVenta": 5.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 52, "id": 136, "nombre": "MELOCOTÓN 6 UNDS", "presentacion": "UNICO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 53, "id": 141, "nombre": "JOCOTE DE CORONA 20 UNDS", "presentacion": "UNICO", "unidadVenta": 20.0, "precio": 1.0, "categoria": "FRUTAS"}], "NR": [{"num": 1, "id": 192, "nombre": "AGUACATE HASS", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.39, "categoria": "VERDURAS"}, {"num": 2, "id": 187, "nombre": "AGUACATE MEXICANO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.42, "categoria": "VERDURAS"}, {"num": 3, "id": 183, "nombre": "AGUACATE NACIONAL GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.62, "categoria": "VERDURAS"}, {"num": 4, "id": 191, "nombre": "AGUACATE NACIONAL JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 0.78, "categoria": "VERDURAS"}, {"num": 5, "id": 182, "nombre": "AGUACATE NACIONAL PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.35, "categoria": "VERDURAS"}, {"num": 6, "id": 186, "nombre": "ALBERJA CHINA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.31, "categoria": "VERDURAS"}, {"num": 7, "id": 200, "nombre": "ANONA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 2.25, "categoria": "FRUTAS"}, {"num": 8, "id": 199, "nombre": "ANONA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.13, "categoria": "FRUTAS"}, {"num": 9, "id": 201, "nombre": "ANONA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 10, "id": 173, "nombre": "AYOTE GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.97, "categoria": "VERDURAS"}, {"num": 11, "id": 190, "nombre": "AYOTE JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 1.28, "categoria": "VERDURAS"}, {"num": 12, "id": 172, "nombre": "AYOTE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.69, "categoria": "VERDURAS"}, {"num": 13, "id": 171, "nombre": "AYOTE PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.47, "categoria": "VERDURAS"}, {"num": 14, "id": 179, "nombre": "BERRO MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.99, "categoria": "HIERBAS"}, {"num": 15, "id": 147, "nombre": "CAMOTE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.2, "categoria": "VERDURAS"}, {"num": 16, "id": 167, "nombre": "CEBOLLIN MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.3, "categoria": "VERDURAS"}, {"num": 17, "id": 166, "nombre": "CHILE JALAPEÑO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.23, "categoria": "VERDURAS"}, {"num": 18, "id": 204, "nombre": "CHILE MORRON", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.67, "categoria": "VERDURAS"}, {"num": 19, "id": 164, "nombre": "CHIPILIN MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.03, "categoria": "HIERBAS"}, {"num": 20, "id": 161, "nombre": "CILANTRO MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.01, "categoria": "HIERBAS"}, {"num": 21, "id": 176, "nombre": "CIRUELA GRANDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.11, "categoria": "FRUTAS"}, {"num": 22, "id": 177, "nombre": "CIRUELA PEQUEÑA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.08, "categoria": "FRUTAS"}, {"num": 23, "id": 168, "nombre": "ELOTE BLANCO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.27, "categoria": "VERDURAS"}, {"num": 24, "id": 163, "nombre": "ESPINACA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.04, "categoria": "HIERBAS"}, {"num": 25, "id": 145, "nombre": "FRESA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.5, "categoria": "FRUTAS"}, {"num": 26, "id": 151, "nombre": "GUAYABA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.38, "categoria": "FRUTAS"}, {"num": 27, "id": 152, "nombre": "GUAYABA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.3, "categoria": "FRUTAS"}, {"num": 28, "id": 181, "nombre": "GUINEO DE SEDA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.09, "categoria": "FRUTAS"}, {"num": 29, "id": 146, "nombre": "GÜISQUIL PERULERO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.25, "categoria": "VERDURAS"}, {"num": 30, "id": 205, "nombre": "HIERBA BUENA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.02, "categoria": "HIERBAS"}, {"num": 31, "id": 150, "nombre": "JOCOTE ACIDO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.97, "categoria": "FRUTAS"}, {"num": 32, "id": 180, "nombre": "KIWI", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.14, "categoria": "FRUTAS"}, {"num": 33, "id": 154, "nombre": "LECHUGA PALMA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.06, "categoria": "VERDURAS"}, {"num": 34, "id": 153, "nombre": "LECHUGA ROMANA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 35, "id": 203, "nombre": "MAGO VERDE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.17, "categoria": "FRUTAS"}, {"num": 36, "id": 148, "nombre": "MAMON", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.63, "categoria": "FRUTAS"}, {"num": 37, "id": 202, "nombre": "MANGO MANZANO", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.26, "categoria": "FRUTAS"}, {"num": 38, "id": 144, "nombre": "MANGO PANADES", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.64, "categoria": "FRUTAS"}, {"num": 39, "id": 142, "nombre": "MANZANA GALA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.27, "categoria": "FRUTAS"}, {"num": 40, "id": 143, "nombre": "MANZANZA VERDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.34, "categoria": "FRUTAS"}, {"num": 41, "id": 160, "nombre": "MELON GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.42, "categoria": "FRUTAS"}, {"num": 42, "id": 159, "nombre": "MELON MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.04, "categoria": "FRUTAS"}, {"num": 43, "id": 165, "nombre": "MONTE DE OLOR MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.81, "categoria": "HIERBAS"}, {"num": 44, "id": 162, "nombre": "MORA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.02, "categoria": "HIERBAS"}, {"num": 45, "id": 149, "nombre": "NANCE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.17, "categoria": "FRUTAS"}, {"num": 46, "id": 158, "nombre": "PAPAYA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 2.2, "categoria": "FRUTAS"}, {"num": 47, "id": 189, "nombre": "PAPAYA JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 2.78, "categoria": "FRUTAS"}, {"num": 48, "id": 157, "nombre": "PAPAYA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.58, "categoria": "FRUTAS"}, {"num": 49, "id": 156, "nombre": "PAPAYA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.1, "categoria": "FRUTAS"}, {"num": 50, "id": 175, "nombre": "PERA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.43, "categoria": "FRUTAS"}, {"num": 51, "id": 174, "nombre": "PIPIAN", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.24, "categoria": "VERDURAS"}, {"num": 52, "id": 155, "nombre": "PITAHAYA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.03, "categoria": "FRUTAS"}, {"num": 53, "id": 188, "nombre": "PITAHAYA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 2.0, "categoria": "FRUTAS"}, {"num": 54, "id": 169, "nombre": "UVA ROJA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.68, "categoria": "FRUTAS"}, {"num": 55, "id": 170, "nombre": "UVA VERDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 3.34, "categoria": "FRUTAS"}, {"num": 56, "id": 178, "nombre": "YUCA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.48, "categoria": "VERDURAS"}, {"num": 57, "id": 185, "nombre": "ZAPOTE GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 58, "id": 184, "nombre": "ZAPOTE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.59, "categoria": "FRUTAS"}, {"num": 59, "id": 212, "nombre": "HUEVO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 3.34, "categoria": "HUEVO"}, {"num": 60, "id": 226, "nombre": "HUEVO MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 3.73, "categoria": "HUEVO"}, {"num": 61, "id": 227, "nombre": "HUEVO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 4.25, "categoria": "HUEVO"}, {"num": 62, "id": 228, "nombre": "HUEVO EXTRA GRANDE", "presentacion": "EXTRA GRANDE", "unidadVenta": 1.0, "precio": 4.71, "categoria": "HUEVO"}, {"num": 63, "id": 229, "nombre": "HUEVO JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 5.05, "categoria": "HUEVO"}]};
 
-        // Paleta Petrol/Teal para Regulados (R) y Terracota/Orange para No Regulados (NR)
         const TAB_THEME = {
             R: {
                 key: 'R',
@@ -614,7 +624,6 @@
                             R: parsed.R,
                             NR: parsed.NR
                         };
-                        // Si la fecha actual se abrió sin arrastre aún, intentar completar desde días anteriores
                         ['R', 'NR'].forEach(tab => {
                             const carryMap = findLatestLocalCierreCarryover(punto, dateIso, tab);
                             if (carryMap) {
@@ -661,17 +670,6 @@
             }
         }
 
-        function getPreviousDateISO(isoStr) {
-            const parts = isoStr.split('-').map(Number);
-            if (parts.length !== 3) return '';
-            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-            dt.setDate(dt.getDate() - 1);
-            const y = dt.getFullYear();
-            const m = String(dt.getMonth() + 1).padStart(2, '0');
-            const d = String(dt.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
         // ==========================================
         // 3. FÓRMULAS EXACTAS DE TU EXCEL (R y NR)
         // ==========================================
@@ -707,11 +705,8 @@
                 hasValue(item.ajuste) || hasValue(item.faltante) || hasValue(item.merma) || hasCierre;
 
             const needsClose = (disponible > 0) && !hasCierre;
-            // Si hay cierre capturado y supera el disponible (apertura/inv. anterior + ingreso + refil)
             const cierreExceedsDisponible = hasCierre && (cierre > disponible);
             const negativeSalesWarning = (vendidas !== null && vendidas < 0) || cierreExceedsDisponible;
-            // Aviso preventivo de merma alta: si merma >= 35% de lo disponible (cuando disponible >= 10)
-            // o si merma > 0 cuando no hubo ingreso ni refil y superó la mitad del disponible
             const highMermaWarning = merma > 0 && (
                 (disponible >= 10 && (merma / disponible) >= 0.35) ||
                 ((ingreso + refil) === 0 && invAnt > 0 && merma > (invAnt * 0.5))
@@ -772,7 +767,7 @@
             pill.className = `${theme.pointPill} border text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full`;
 
             const kpiCard1 = document.getElementById('kpiCard1');
-            kpiCard1.className = `bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 ${theme.leftAccent}`;
+            kpiCard1.className = `bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-stone-200 border-l-4 ${theme.leftAccent}`;
 
             const tabRBtn = document.getElementById('tab-R');
             const tabNRBtn = document.getElementById('tab-NR');
@@ -830,7 +825,6 @@
             });
         }
 
-        // Histórico de mismos días de la semana cargado desde Drive o guardado localmente por punto
         let remoteWeekdayHistory = { R: {}, NR: {} };
 
         const SPANISH_WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -853,14 +847,12 @@
             return `${y}-${m}-${d}`;
         }
 
-        // Busca historial del mismo día de la semana (7, 14, 21, 28 días atrás) en Drive o en localStorage del punto
         function getSameWeekdayHistoryForItem(tabKey, item) {
             const fromRemote = (remoteWeekdayHistory[tabKey] && remoteWeekdayHistory[tabKey][item.id]) || [];
             if (Array.isArray(fromRemote) && fromRemote.length > 0) {
                 return fromRemote;
             }
 
-            // Fallback local: revisar 1, 2, 3 y 4 semanas atrás en localStorage para el mismo punto
             const localHist = [];
             [7, 14, 21, 28].forEach(daysBack => {
                 const pastDate = shiftIsoDays(appState.date, -daysBack);
@@ -893,8 +885,8 @@
             const currentUnits = m.vendidas !== null ? m.vendidas : 0;
             const weekdayName = getWeekdayName(appState.date);
 
-            const w1 = hist[0] || null; // 1 semana atrás (mismo día)
-            const w2 = hist[1] || null; // 2 semanas atrás (mismo día)
+            const w1 = hist[0] || null;
+            const w2 = hist[1] || null;
 
             const validDollarsHist = hist
                 .map(h => Number(h.ventaDolares))
@@ -905,13 +897,12 @@
                 : 0;
 
             const maxDollars = validDollarsHist.length > 0 ? Math.max(...validDollarsHist) : 0;
-            const minDollars = validDollarsHist.length > 0 ? Math.min(...validDollarsHist) : 0;
 
             const hasActualSaleToday = (m.hasCierre && (currentDollars > 0 || currentUnits > 0));
             const hadHistoricalActivity = validDollarsHist.length > 0;
 
             let isAnomaly = false;
-            let severity = 'normal'; // 'high', 'low', 'zero_drop', 'normal'
+            let severity = 'normal';
             let reason = '';
             let pctDiff = 0;
 
@@ -1285,7 +1276,7 @@
         }
 
         // ==========================================
-        // 6. RENDERIZADO MODO VISTA (TABLA SOLO LECTURA)
+        // 6. RENDERIZADO MODO VISTA (TABLA SOLO LECTURA COMPACTA)
         // ==========================================
         function renderViewOnlyTable(items) {
             const tbody = document.getElementById('viewOnlyTableBody');
@@ -1314,36 +1305,36 @@
 
                 return `
                 <tr class="${rowBg} transition-colors">
-                    <td class="py-2 px-2 text-center text-stone-500 font-semibold border-r border-stone-200">${item.num}</td>
-                    <td class="py-2 px-2.5 text-center font-bold text-stone-600 border-r border-stone-200">${item.id}</td>
-                    <td class="py-2 px-3 font-extrabold text-stone-900 border-r border-stone-200 sticky left-0 ${rowBg} z-10">${escapeHTML(item.nombre)}</td>
-                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${fmtInt(m.invAnt)}</td>
-                    <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.ingreso) ? fmtInt(m.ingreso) : ''}</td>
-                    <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.refil) ? fmtInt(m.refil) : ''}</td>
-                    <td class="py-2 px-2.5 text-right font-black text-cyan-950 bg-cyan-50/60 border-r border-stone-200">${fmtInt(m.disponible)}</td>
-                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.ajuste) ? fmtInt(m.ajuste) : ''}</td>
-                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.faltante) ? fmtInt(m.faltante) : ''}</td>
-                    <td class="py-2 px-2.5 text-right font-bold ${m.merma > 0 ? 'text-orange-950 bg-orange-100/90' : 'text-orange-800'} border-r border-stone-200">${hasValue(item.merma) ? fmtInt(m.merma) : ''}</td>
-                    <td class="py-2 px-2.5 text-right font-black text-stone-900 border-r border-stone-200">${m.hasCierre ? fmtInt(m.cierre) : (m.needsClose ? '⚠️' : '')}</td>
-                    <td class="py-2 px-2.5 text-right font-extrabold text-teal-900 bg-teal-50/50 border-r border-stone-200">${m.vendidas !== null ? fmtInt(m.vendidas) : ''}</td>
-                    <td class="py-2 px-3 text-right font-black text-stone-900 bg-amber-50/80">${m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '$0.00'}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 text-center text-stone-500 font-semibold border-r border-stone-200">${item.num}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 text-center font-bold text-stone-600 border-r border-stone-200">${item.id}</td>
+                    <td class="col-prod py-1.5 sm:py-2 px-2 font-extrabold text-stone-900 border-r border-stone-200 sticky left-0 ${rowBg} z-10">${escapeHTML(item.nombre)}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-semibold text-stone-700 border-r border-stone-200">${fmtInt(m.invAnt)}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.ingreso) ? fmtInt(m.ingreso) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.refil) ? fmtInt(m.refil) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-black text-cyan-950 bg-cyan-50/60 border-r border-stone-200">${fmtInt(m.disponible)}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.ajuste) ? fmtInt(m.ajuste) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.faltante) ? fmtInt(m.faltante) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-bold ${m.merma > 0 ? 'text-orange-950 bg-orange-100/90' : 'text-orange-800'} border-r border-stone-200">${hasValue(item.merma) ? fmtInt(m.merma) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-black text-stone-900 border-r border-stone-200">${m.hasCierre ? fmtInt(m.cierre) : (m.needsClose ? '⚠️' : '')}</td>
+                    <td class="py-1.5 sm:py-2 px-1.5 sm:px-2 text-right font-extrabold text-teal-900 bg-teal-50/50 border-r border-stone-200">${m.vendidas !== null ? fmtInt(m.vendidas) : ''}</td>
+                    <td class="py-1.5 sm:py-2 px-2 sm:px-2.5 text-right font-black text-stone-900 bg-amber-50/80">${m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '$0.00'}</td>
                 </tr>
                 `;
             }).join('');
 
             tfoot.innerHTML = `
                 <tr>
-                    <td colspan="3" class="py-2.5 px-3 text-left sticky left-0 bg-stone-900 z-10">TOTALES (FILTRO ACTUAL)</td>
-                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumInvAnt)}</td>
-                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumIng)}</td>
-                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumRef)}</td>
-                    <td class="py-2.5 px-2.5 text-right text-cyan-200">${fmtInt(sumDisp)}</td>
-                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumAj)}</td>
-                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumFalt)}</td>
-                    <td class="py-2.5 px-2.5 text-right text-orange-300">${fmtInt(sumMerma)}</td>
-                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumCierre)}</td>
-                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumVend)}</td>
-                    <td class="py-2.5 px-3 text-right text-amber-300">${fmtMoney(sumDol)}</td>
+                    <td colspan="3" class="col-prod py-2 px-2 text-left sticky left-0 bg-stone-900 z-10">TOTALES</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right">${fmtInt(sumInvAnt)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right text-teal-300">${fmtInt(sumIng)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right text-teal-300">${fmtInt(sumRef)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right text-cyan-200">${fmtInt(sumDisp)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right">${fmtInt(sumAj)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right">${fmtInt(sumFalt)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right text-orange-300">${fmtInt(sumMerma)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right">${fmtInt(sumCierre)}</td>
+                    <td class="py-2 px-1.5 sm:px-2 text-right text-teal-300">${fmtInt(sumVend)}</td>
+                    <td class="py-2 px-2 sm:px-2.5 text-right text-amber-300">${fmtMoney(sumDol)}</td>
                 </tr>
             `;
         }
