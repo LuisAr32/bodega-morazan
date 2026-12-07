@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bodega y Cierre Diario - AgroMercados Morazán</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Librerías CDN para exportación a Excel (.xlsx con estilos) y PDF -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f5f5f4; /* stone-100 cálido */
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        @keyframes slideUp {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+        .drive-table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .drive-table th, .drive-table td {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body class="text-stone-900 antialiased pb-32 select-none sm:select-auto">
+
+    <!-- ENCABEZADO SUPERIOR LUMINOSO CON ACENTO DE MARCA (DIFERENTE A LA APP DE MUESTREO) -->
+    <header id="appHeader" class="bg-white sticky top-0 z-30 shadow-xs border-b-2 border-teal-700 transition-colors duration-200">
+        <div class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 pb-3 space-y-3">
+            <!-- Fila 1: Identidad de Bodega + Acciones de Nube -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="headerIconBox" class="bg-teal-800 text-white p-2.5 rounded-2xl shadow-xs shrink-0 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="promptAdminAccess()" title="Acceso Administrador"
+                                class="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 hover:text-stone-700 transition">
+                                Gestión de Bodega
+                            </button>
+                            <span id="headerPointPill" class="bg-teal-100 text-teal-900 border border-teal-300 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">
+                                CORINTO
+                            </span>
+                        </div>
+                        <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-stone-900 leading-tight">
+                            Inventario y Cierre Diario
+                        </h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" onclick="syncFromCloud(true)" id="pullCloudBtn"
+                        class="text-[11px] font-bold bg-stone-100 hover:bg-stone-200 text-stone-800 px-3 py-1.5 rounded-full border border-stone-300 flex items-center gap-1.5 transition"
+                        title="Traer saldos de ayer y datos desde Google Drive">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>Traer Drive</span>
+                    </button>
+
+                    <button type="button" onclick="forcePushAllCloud()" id="cloudSyncBadge"
+                        class="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 px-3 py-1.5 rounded-full border border-teal-300 flex items-center gap-1.5 transition"
+                        title="Estado de respaldo en Google Drive">
+                        <span id="cloudDot" class="w-2 h-2 rounded-full bg-teal-600"></span>
+                        <span id="cloudText">Nube OK</span>
+                    </button>
+
+                    <button type="button" onclick="openResetModal()"
+                        class="bg-stone-100 hover:bg-rose-50 text-stone-600 hover:text-rose-700 border border-stone-300 hover:border-rose-300 text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 transition"
+                        title="Limpiar capturas del día en esta pestaña">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span class="hidden sm:inline">Limpiar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fila 2: Pestañas R (Petróleo/Teal) vs NR (Terracota/Naranja Quemado) -->
+            <div class="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-2xl border border-stone-200" role="tablist">
+                <button type="button" id="tab-R" role="tab" aria-selected="true" onclick="switchCatalogTab('R')"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition bg-teal-800 text-white shadow-xs">
+                    <span class="w-2 h-2 rounded-full bg-teal-300"></span>
+                    <span>REGULADOS • R (53)</span>
+                </button>
+                <button type="button" id="tab-NR" role="tab" aria-selected="false" onclick="switchCatalogTab('NR')"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition text-stone-600 hover:text-stone-900">
+                    <span class="w-2 h-2 rounded-full bg-orange-600"></span>
+                    <span>NO REGULADOS • NR (63)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+        <!-- PANEL DE CONTROL DE JORNADA + CONMUTADOR CAPTURA / MODO VISTA -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-stone-200/90 space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="captureDate" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                        Fecha de Operación
+                    </label>
+                    <input type="date" id="captureDate"
+                        class="w-full bg-stone-50 border border-stone-300 rounded-2xl px-3.5 py-2 text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700/30 focus:border-teal-700 focus:bg-white transition">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="captureLocation" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                            AgroMercado Asignado
+                        </label>
+                        <span id="pointLockBadge" class="hidden text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
+                            Enlace directo
+                        </span>
+                    </div>
+                    <select id="captureLocation"
+                        class="w-full bg-stone-50 border border-stone-300 rounded-2xl px-3.5 py-2 text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700/30 focus:border-teal-700 focus:bg-white transition cursor-pointer disabled:bg-stone-100 disabled:text-stone-700 disabled:cursor-not-allowed">
+                        <option value="CORINTO">AGROMERCADO CORINTO</option>
+                        <option value="GOTERA">AGROMERCADO GOTERA</option>
+                        <option value="JOCORO">AGROMERCADO JOCORO</option>
+                        <option value="JOCOAITIQUE">AGROMERCADO JOCOAITIQUE</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- CONMUTADOR DE PANTALLA: CAPTURA / MODO VISTA / ALERTAS (SOLO ADMIN) -->
+            <div id="modeSwitcherGrid" class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-100">
+                <button type="button" id="modeBtn-capture" onclick="setScreenMode('capture')"
+                    class="py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-stone-900 text-white shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span class="truncate">1. Captura</span>
+                </button>
+                <button type="button" id="modeBtn-view" onclick="setScreenMode('view')"
+                    class="py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span class="truncate">2. Vista</span>
+                </button>
+                <button type="button" id="modeBtn-alerts" onclick="setScreenMode('alerts')"
+                    class="hidden py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-amber-50 text-amber-950 hover:bg-amber-100 border border-amber-300 relative"
+                    title="Pestaña exclusiva de Administrador: Alertas de ventas anómalas">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span class="truncate">3. Alertas</span>
+                    <span id="alertBadgeCount" class="hidden bg-rose-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">0</span>
+                </button>
+            </div>
+
+            <!-- BARRA EXCLUSIVA DE ADMINISTRADOR PARA CAMBIAR ENTRE LOS 4 AGROMERCADOS -->
+            <div id="adminMultiAgroBar" class="hidden pt-2 border-t border-amber-200/80">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+                        ★ Vista Administrador • 4 AgroMercados
+                    </span>
+                    <button type="button" onclick="lockAdminSession()" class="text-[10px] font-bold text-stone-500 hover:text-stone-800 underline">
+                        Salir de Admin
+                    </button>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" id="adminAgroBtn-CORINTO" onclick="adminSelectPunto('CORINTO')"
+                        class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition">CORINTO</button>
+                    <button type="button" id="adminAgroBtn-GOTERA" onclick="adminSelectPunto('GOTERA')"
+                        class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition">GOTERA</button>
+                    <button type="button" id="adminAgroBtn-JOCORO" onclick="adminSelectPunto('JOCORO')"
+                        class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition">JOCORO</button>
+                    <button type="button" id="adminAgroBtn-JOCOAITIQUE" onclick="adminSelectPunto('JOCOAITIQUE')"
+                        class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition">JOCOAITIQUE</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CINTA DE INDICADORES HORIZONTALES CON BORDE LATERAL -->
+        <section class="grid grid-cols-3 gap-2.5">
+            <div id="kpiCard1" class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-teal-700">
+                <span class="block text-[10px] sm:text-[11px] font-bold text-stone-500 uppercase">En Movimiento</span>
+                <div class="mt-0.5 flex items-baseline gap-1">
+                    <span id="kpiActiveCount" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</span>
+                    <span id="kpiTotalCatalog" class="text-xs font-semibold text-stone-400">/ 53</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-orange-500">
+                <span class="block text-[10px] sm:text-[11px] font-bold text-orange-700 uppercase">Falta Cierre</span>
+                <div class="mt-0.5 flex items-baseline gap-1">
+                    <span id="kpiPendingClose" class="text-xl sm:text-2xl font-extrabold text-orange-700">0</span>
+                    <span class="text-[11px] font-semibold text-stone-400">ítems</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 border-l-stone-900">
+                <span class="block text-[10px] sm:text-[11px] font-bold text-stone-500 uppercase">Venta Total</span>
+                <div class="mt-0.5">
+                    <span id="kpiTotalDollars" class="text-lg sm:text-2xl font-extrabold text-teal-800">$0.00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- BUSCADOR Y PÍLDORAS DE FILTRO -->
+        <section class="space-y-2.5">
+            <div class="relative w-full">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </span>
+                <input type="text" id="searchInput" placeholder="Filtrar producto por nombre o código ID..."
+                    class="w-full bg-white border border-stone-300 rounded-2xl pl-10 pr-9 py-2.5 text-sm font-semibold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-teal-700/25 focus:border-teal-700 shadow-xs">
+                <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-stone-400 hover:text-stone-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+                <button type="button" id="filter-all" onclick="setStatusFilter('all')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-stone-900 text-white shadow-xs transition shrink-0">
+                    Todos (<span id="count-all">53</span>)
+                </button>
+                <button type="button" id="filter-active" onclick="setStatusFilter('active')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-700 border border-stone-300 hover:bg-stone-50 transition shrink-0">
+                    Con saldo / mov. (<span id="count-active">0</span>)
+                </button>
+                <button type="button" id="filter-pendingClose" onclick="setStatusFilter('pendingClose')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-700 border border-stone-300 hover:bg-stone-50 transition shrink-0">
+                    Sin cierre (<span id="count-pendingClose">0</span>)
+                </button>
+                <button type="button" id="filter-closed" onclick="setStatusFilter('closed')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-700 border border-stone-300 hover:bg-stone-50 transition shrink-0">
+                    Cerrados (<span id="count-closed">0</span>)
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- PANTALLA 1: MODO CAPTURA (FICHAS DE BODEGA)             -->
+        <!-- ======================================================= -->
+        <section id="captureContainer" class="space-y-3" aria-label="Captura de inventario diario">
+            <!-- Renderizado dinámico -->
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- PANTALLA 2: MODO VISTA (TABLA ESTILO DRIVE SOLO LECTURA)-->
+        <!-- ======================================================= -->
+        <section id="viewOnlyContainer" class="hidden space-y-2.5" aria-label="Tabla de consulta de solo lectura">
+            <div class="bg-teal-50 border border-teal-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-bold text-teal-950">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span>Modo Vista (Solo lectura): consulta el avance tipo hoja de Drive sin riesgo de editar celdas.</span>
+                </div>
+                <span class="bg-teal-800 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shrink-0">
+                    SOLO VER
+                </span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xs border border-stone-300 overflow-hidden">
+                <div class="drive-table-wrap">
+                    <table class="drive-table w-full text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-stone-900 text-white text-[11px] uppercase tracking-wider">
+                                <th class="py-2.5 px-2 text-center border-r border-stone-700">#</th>
+                                <th class="py-2.5 px-2.5 text-center border-r border-stone-700">ID</th>
+                                <th class="py-2.5 px-3 text-left border-r border-stone-700 sticky left-0 bg-stone-900 z-10">Nombre del Producto</th>
+                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Inv. Ant.</th>
+                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Ingreso</th>
+                                <th class="py-2.5 px-2.5 text-right bg-teal-800 border-r border-teal-700">Refil</th>
+                                <th class="py-2.5 px-2.5 text-right bg-cyan-900 border-r border-cyan-800">Disponible</th>
+                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Ajuste</th>
+                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Faltante</th>
+                                <th class="py-2.5 px-2.5 text-right bg-orange-200 text-stone-950 border-r border-orange-300">Merma</th>
+                                <th class="py-2.5 px-2.5 text-right bg-orange-300 text-stone-950 border-r border-orange-400">Cierre</th>
+                                <th class="py-2.5 px-2.5 text-right bg-teal-900 border-r border-teal-800">Unds Vend.</th>
+                                <th class="py-2.5 px-3 text-right bg-amber-300 text-stone-950 font-extrabold">Venta $</th>
+                            </tr>
+                        </thead>
+                        <tbody id="viewOnlyTableBody" class="divide-y divide-stone-200">
+                            <!-- Renderizado dinámico de solo lectura -->
+                        </tbody>
+                        <tfoot id="viewOnlyTableFoot" class="bg-stone-900 text-white font-extrabold">
+                            <!-- Totales generales -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- PANTALLA 3: ALERTAS DE VENTAS ANÓMALAS (MISMO DÍA SEM.)-->
+        <!-- ======================================================= -->
+        <section id="alertsContainer" class="hidden space-y-3" aria-label="Alertas de ventas anómalas">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div class="space-y-0.5">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
+                            Detector Semanal
+                        </span>
+                        <h2 id="alertsWeekdayTitle" class="text-sm font-extrabold text-stone-900">
+                            Comparativa contra mismos días de semanas anteriores
+                        </h2>
+                    </div>
+                    <p class="text-xs text-stone-700 font-medium">
+                        Compara la venta de hoy (<strong id="alertsDayLabel">Domingo</strong>) contra 1 semana atrás, 2 semanas atrás y semanas previas del mismo día.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <label for="anomalyThresholdPct" class="text-[11px] font-extrabold text-stone-700 uppercase">Umbral:</label>
+                    <select id="anomalyThresholdPct" onchange="renderActiveScreen()"
+                        class="bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-stone-900 focus:outline-none">
+                        <option value="20">+20% / -20%</option>
+                        <option value="30" selected>+30% / -30%</option>
+                        <option value="50">+50% / -50%</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="alertsCardsList" class="space-y-2.5">
+                <!-- Renderizado dinámico de alertas -->
+            </div>
+        </section>
+
+        <!-- ESTADO VACÍO SI EL FILTRO NO COINCIDE -->
+        <div id="emptyState" class="hidden bg-white rounded-3xl p-8 text-center border border-stone-200 shadow-xs">
+            <p class="text-stone-800 font-extrabold text-base">No hay productos que coincidan con ese filtro.</p>
+            <p class="text-stone-500 text-xs mt-1">Limpia el buscador o cambia de pestaña arriba.</p>
+            <button type="button" onclick="resetFilters()" class="mt-3 text-teal-800 font-extrabold text-sm underline">
+                Ver catálogo completo
+            </button>
+        </div>
+
+    </main>
+
+    <!-- BARRA INFERIOR DE EXPORTACIÓN (EXCEL, PDF Y WHATSAPP) -->
+    <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-300 p-2.5 sm:p-3 z-30 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <div class="max-w-5xl mx-auto grid grid-cols-3 gap-2">
+            <!-- Botón 1: Descargar Excel (.xlsx) -->
+            <button type="button" id="exportExcelBtn" onclick="exportToExcel()"
+                class="bg-teal-800 hover:bg-teal-900 active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span class="truncate">Excel (.xlsx)</span>
+            </button>
+
+            <!-- Botón 2: Descargar PDF de respaldo -->
+            <button type="button" id="exportPdfBtn" onclick="exportToPDF()"
+                class="bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span class="truncate">PDF Respaldo</span>
+            </button>
+
+            <!-- Botón 3: Mensaje rápido WhatsApp -->
+            <button type="button" onclick="openWhatsappModal()"
+                class="bg-[#15803d] hover:bg-[#166534] active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.188-1.361a9.93 9.93 0 004.843 1.258h.004c5.515 0 9.968-4.453 9.968-9.969 0-2.663-1.037-5.167-2.92-7.05A9.903 9.903 0 0012.031 2zm5.816 14.252c-.244.687-1.418 1.314-1.969 1.396-.505.075-1.143.107-1.845-.116-.426-.135-.972-.316-1.674-.619-2.946-1.272-4.87-4.238-5.017-4.434-.147-.196-1.198-1.594-1.198-3.041 0-1.447.759-2.159 1.028-2.453.269-.294.588-.368.784-.368.196 0 .392.002.563.01.181.009.423-.069.662.505.245.588.833 2.035.906 2.182.074.147.123.319.025.515-.098.196-.147.319-.294.49-.147.172-.309.383-.441.515-.147.147-.3.306-.129.6.172.294.762 1.257 1.636 2.036 1.124 1.002 2.072 1.313 2.366 1.46.294.147.466.123.638-.074.172-.196.735-.858.931-1.152.196-.294.392-.245.662-.147.269.098 1.716.809 2.01.956.294.147.49.221.563.343.074.123.074.711-.17 1.398z"/>
+                </svg>
+                <span class="truncate">WhatsApp</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL: CONFIRMAR LIMPIEZA -->
+    <div id="resetModal" class="hidden fixed inset-0 bg-stone-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3 id="resetModalTitle" class="text-lg font-extrabold text-stone-900">¿Limpiar esta pestaña?</h3>
+            <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">
+                Se borrarán únicamente los movimientos capturados hoy (Ingreso, Refil, Ajuste, Faltante, Merma y Cierre). El saldo heredado de ayer se mantiene intacto.
+            </p>
+            <div class="flex gap-2.5 mt-5">
+                <button type="button" onclick="closeResetModal()"
+                    class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold py-2.5 rounded-2xl text-sm transition">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmResetTab()"
+                    class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-2xl text-sm shadow-xs transition">
+                    Sí, limpiar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: MENSAJE RÁPIDO WHATSAPP -->
+    <div id="whatsappModal" class="hidden fixed inset-0 bg-stone-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Resumen de Cierre - WhatsApp</h2>
+                <button type="button" onclick="closeWhatsappModal()" class="text-stone-400 hover:text-stone-700 p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <textarea id="whatsappPreviewText" rows="9" readonly
+                class="w-full bg-stone-50 border border-stone-300 rounded-2xl p-3 text-xs sm:text-sm font-mono text-stone-900 focus:outline-none leading-relaxed"></textarea>
+            <div class="grid grid-cols-2 gap-2.5 pt-3">
+                <button type="button" onclick="copyWhatsappMessage()"
+                    class="bg-stone-900 hover:bg-stone-800 text-white font-extrabold py-3 px-3 rounded-2xl text-xs sm:text-sm shadow-xs transition">
+                    Copiar texto
+                </button>
+                <button type="button" onclick="sendDirectWhatsapp()"
+                    class="bg-[#15803d] hover:bg-[#166534] text-white font-extrabold py-3 px-3 rounded-2xl text-xs sm:text-sm shadow-xs transition">
+                    Abrir WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ACCESO ADMINISTRADOR (PIN) -->
+    <div id="adminPinModal" class="hidden fixed inset-0 bg-stone-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-stone-200 text-center">
+            <h3 class="text-base font-extrabold text-stone-900">Acceso Administrador</h3>
+            <p class="text-xs text-stone-500 mt-1">
+                Ingresa tu clave de acceso.
+            </p>
+            <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Clave / PIN"
+                onkeydown="if(event.key==='Enter') verifyAdminPin()"
+                class="mt-3 w-full text-center text-base font-extrabold border-2 border-stone-300 rounded-2xl py-2 px-3 focus:outline-none focus:border-teal-700">
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button type="button" onclick="closeAdminPinModal()"
+                    class="bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold py-2 rounded-2xl text-xs transition">
+                    Cancelar
+                </button>
+                <button type="button" onclick="verifyAdminPin()"
+                    class="bg-stone-900 hover:bg-stone-800 text-white font-extrabold py-2 rounded-2xl text-xs transition">
+                    Entrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl z-50 border border-stone-700 whitespace-nowrap">
+        Mensaje
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURACIÓN Y CATÁLOGO OFICIAL (R y NR)
+        // ==========================================
+        // PEGA AQUÍ LA URL /exec DE TU GOOGLE APPS SCRIPT DESPLEGADO:
+        const BODEGA_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqdnrHclmbgf0DlRb53kcT0RsT0zEG3VQynHq-9taAQg3zfenNfV01NFV18kCgaGg/exec';
+
+        const VALID_PUNTOS = ['CORINTO', 'GOTERA', 'JOCORO', 'JOCOAITIQUE'];
+
+        const OFFICIAL_CATALOG = {"R": [{"num": 1, "id": 73, "nombre": "PAPA GRANDE LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.35, "categoria": "VERDURAS"}, {"num": 2, "id": 90, "nombre": "PAPA PEQUEÑA LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.2, "categoria": "VERDURAS"}, {"num": 3, "id": 98, "nombre": "PAPA RUSSET LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.5, "categoria": "VERDURAS"}, {"num": 4, "id": 99, "nombre": "TOMATE GRANDE 20 UNDS", "presentacion": "GRANDE", "unidadVenta": 20.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 5, "id": 100, "nombre": "TOMATE MEDIANO 25 UNDS", "presentacion": "MEDIANO", "unidadVenta": 25.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 6, "id": 101, "nombre": "TOMATE PEQUEÑO 35 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 35.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 7, "id": 102, "nombre": "CEBOLLA BLANCA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 8, "id": 103, "nombre": "CEBOLLA MORADA MEDIANA 6 UNDS", "presentacion": "MEDIANO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 9, "id": 104, "nombre": "CEBOLLA MORADA PEQUEÑA 8 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 8.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 10, "id": 105, "nombre": "CEBOLLA AMARILLA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 11, "id": 107, "nombre": "ZANAHORIA LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.25, "categoria": "VERDURAS"}, {"num": 12, "id": 110, "nombre": "CHILE VERDE 12 UNDS", "presentacion": "UNICO", "unidadVenta": 12.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 13, "id": 106, "nombre": "REPOLLO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.25, "categoria": "VERDURAS"}, {"num": 14, "id": 27, "nombre": "REPOLLO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 15, "id": 109, "nombre": "PEPINO 6 UNDS", "presentacion": "UNICO", "unidadVenta": 6.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 16, "id": 111, "nombre": "GÜISQUIL GRANDE 5 UNDS", "presentacion": "GRANDE", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 17, "id": 112, "nombre": "GÜISQUIL MEDIANO 7 UNDS", "presentacion": "MEDIANO", "unidadVenta": 7.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 18, "id": 91, "nombre": "LECHUGA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.5, "categoria": "VERDURAS"}, {"num": 19, "id": 92, "nombre": "LECHUGA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.4, "categoria": "VERDURAS"}, {"num": 20, "id": 93, "nombre": "LECHUGA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.2, "categoria": "VERDURAS"}, {"num": 21, "id": 117, "nombre": "EJOTE LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 22, "id": 60, "nombre": "BRÓCOLI PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "VERDURAS"}, {"num": 23, "id": 108, "nombre": "COLIFLOR GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 24, "id": 113, "nombre": "RÁBANO MEDIANO 8 UNDS", "presentacion": "MEDIANO", "unidadVenta": 8.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 25, "id": 114, "nombre": "RÁBANO PEQUEÑO 10 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 10.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 26, "id": 132, "nombre": "ELOTE DULCE AMARILLO B. GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.2, "categoria": "VERDURAS"}, {"num": 27, "id": 133, "nombre": "ELOTE DULCE AMARILLO B. PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 28, "id": 118, "nombre": "ZUCHINNI GRANDE 3 UNDS", "presentacion": "GRANDE", "unidadVenta": 3.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 29, "id": 119, "nombre": "ZUCHINNI MEDIANO 4 UNDS", "presentacion": "MEDIANO", "unidadVenta": 4.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 30, "id": 115, "nombre": "BERENJENA GRANDE 4 UNDS", "presentacion": "GRANDE", "unidadVenta": 4.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 31, "id": 116, "nombre": "BERENJENA PEQUEÑA 5 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 32, "id": 120, "nombre": "REMOLACHA 5 UNDS", "presentacion": "UNICO", "unidadVenta": 5.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 33, "id": 131, "nombre": "AJO 3 REDES", "presentacion": "UNICO", "unidadVenta": 3.0, "precio": 0.9, "categoria": "VERDURAS"}, {"num": 34, "id": 39, "nombre": "APIO MANOJO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.25, "categoria": "HIERBAS"}, {"num": 35, "id": 38, "nombre": "APIO MANOJO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.0, "categoria": "HIERBAS"}, {"num": 36, "id": 124, "nombre": "PLÁTANO GRANDE 5 UNDS", "presentacion": "GRANDE", "unidadVenta": 5.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 37, "id": 125, "nombre": "PLÁTANO MEDIANO 6 UNDS", "presentacion": "MEDIANO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 38, "id": 126, "nombre": "PLÁTANO PEQUEÑO 8 UNDS", "presentacion": "PEQUEÑO", "unidadVenta": 8.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 39, "id": 130, "nombre": "PIÑA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.9, "categoria": "FRUTAS"}, {"num": 40, "id": 129, "nombre": "PIÑA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.5, "categoria": "FRUTAS"}, {"num": 41, "id": 135, "nombre": "LICHA 25 UNDS", "presentacion": "UNICO", "unidadVenta": 25.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 42, "id": 127, "nombre": "LIMÓN 16 UNDS", "presentacion": "UNICO", "unidadVenta": 16.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 43, "id": 134, "nombre": "BANANA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 44, "id": 128, "nombre": "NARANJA 7 UNDS", "presentacion": "UNICO", "unidadVenta": 7.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 45, "id": 121, "nombre": "TAMARINDO LB", "presentacion": "LIBRA", "unidadVenta": 1.0, "precio": 0.9, "categoria": "FRUTAS"}, {"num": 46, "id": 123, "nombre": "JAMAICA 4 OZ", "presentacion": "UNICO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 47, "id": 140, "nombre": "MANDARINA 10 UNDS", "presentacion": "UNICO", "unidadVenta": 10.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 48, "id": 137, "nombre": "SANDÍA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.5, "categoria": "FRUTAS"}, {"num": 49, "id": 138, "nombre": "SANDÍA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.8, "categoria": "FRUTAS"}, {"num": 50, "id": 122, "nombre": "MARACUYÁ 3 UNDS", "presentacion": "UNICO", "unidadVenta": 3.0, "precio": 0.9, "categoria": "FRUTAS"}, {"num": 51, "id": 139, "nombre": "GRANADILLA NACIONAL 5 UNDS", "presentacion": "UNICO", "unidadVenta": 5.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 52, "id": 136, "nombre": "MELOCOTÓN 6 UNDS", "presentacion": "UNICO", "unidadVenta": 6.0, "precio": 1.0, "categoria": "FRUTAS"}, {"num": 53, "id": 141, "nombre": "JOCOTE DE CORONA 20 UNDS", "presentacion": "UNICO", "unidadVenta": 20.0, "precio": 1.0, "categoria": "FRUTAS"}], "NR": [{"num": 1, "id": 192, "nombre": "AGUACATE HASS", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.39, "categoria": "VERDURAS"}, {"num": 2, "id": 187, "nombre": "AGUACATE MEXICANO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.42, "categoria": "VERDURAS"}, {"num": 3, "id": 183, "nombre": "AGUACATE NACIONAL GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.62, "categoria": "VERDURAS"}, {"num": 4, "id": 191, "nombre": "AGUACATE NACIONAL JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 0.78, "categoria": "VERDURAS"}, {"num": 5, "id": 182, "nombre": "AGUACATE NACIONAL PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.35, "categoria": "VERDURAS"}, {"num": 6, "id": 186, "nombre": "ALBERJA CHINA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.31, "categoria": "VERDURAS"}, {"num": 7, "id": 200, "nombre": "ANONA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 2.25, "categoria": "FRUTAS"}, {"num": 8, "id": 199, "nombre": "ANONA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.13, "categoria": "FRUTAS"}, {"num": 9, "id": 201, "nombre": "ANONA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 10, "id": 173, "nombre": "AYOTE GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.97, "categoria": "VERDURAS"}, {"num": 11, "id": 190, "nombre": "AYOTE JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 1.28, "categoria": "VERDURAS"}, {"num": 12, "id": 172, "nombre": "AYOTE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.69, "categoria": "VERDURAS"}, {"num": 13, "id": 171, "nombre": "AYOTE PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.47, "categoria": "VERDURAS"}, {"num": 14, "id": 179, "nombre": "BERRO MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.99, "categoria": "HIERBAS"}, {"num": 15, "id": 147, "nombre": "CAMOTE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.2, "categoria": "VERDURAS"}, {"num": 16, "id": 167, "nombre": "CEBOLLIN MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.3, "categoria": "VERDURAS"}, {"num": 17, "id": 166, "nombre": "CHILE JALAPEÑO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.23, "categoria": "VERDURAS"}, {"num": 18, "id": 204, "nombre": "CHILE MORRON", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.67, "categoria": "VERDURAS"}, {"num": 19, "id": 164, "nombre": "CHIPILIN MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.03, "categoria": "HIERBAS"}, {"num": 20, "id": 161, "nombre": "CILANTRO MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.01, "categoria": "HIERBAS"}, {"num": 21, "id": 176, "nombre": "CIRUELA GRANDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.11, "categoria": "FRUTAS"}, {"num": 22, "id": 177, "nombre": "CIRUELA PEQUEÑA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.08, "categoria": "FRUTAS"}, {"num": 23, "id": 168, "nombre": "ELOTE BLANCO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.27, "categoria": "VERDURAS"}, {"num": 24, "id": 163, "nombre": "ESPINACA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.04, "categoria": "HIERBAS"}, {"num": 25, "id": 145, "nombre": "FRESA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.5, "categoria": "FRUTAS"}, {"num": 26, "id": 151, "nombre": "GUAYABA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.38, "categoria": "FRUTAS"}, {"num": 27, "id": 152, "nombre": "GUAYABA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 0.3, "categoria": "FRUTAS"}, {"num": 28, "id": 181, "nombre": "GUINEO DE SEDA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.09, "categoria": "FRUTAS"}, {"num": 29, "id": 146, "nombre": "GÜISQUIL PERULERO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.25, "categoria": "VERDURAS"}, {"num": 30, "id": 205, "nombre": "HIERBA BUENA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.02, "categoria": "HIERBAS"}, {"num": 31, "id": 150, "nombre": "JOCOTE ACIDO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.97, "categoria": "FRUTAS"}, {"num": 32, "id": 180, "nombre": "KIWI", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.14, "categoria": "FRUTAS"}, {"num": 33, "id": 154, "nombre": "LECHUGA PALMA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.06, "categoria": "VERDURAS"}, {"num": 34, "id": 153, "nombre": "LECHUGA ROMANA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.0, "categoria": "VERDURAS"}, {"num": 35, "id": 203, "nombre": "MAGO VERDE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.17, "categoria": "FRUTAS"}, {"num": 36, "id": 148, "nombre": "MAMON", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.63, "categoria": "FRUTAS"}, {"num": 37, "id": 202, "nombre": "MANGO MANZANO", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.26, "categoria": "FRUTAS"}, {"num": 38, "id": 144, "nombre": "MANGO PANADES", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.64, "categoria": "FRUTAS"}, {"num": 39, "id": 142, "nombre": "MANZANA GALA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.27, "categoria": "FRUTAS"}, {"num": 40, "id": 143, "nombre": "MANZANZA VERDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.34, "categoria": "FRUTAS"}, {"num": 41, "id": 160, "nombre": "MELON GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 1.42, "categoria": "FRUTAS"}, {"num": 42, "id": 159, "nombre": "MELON MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.04, "categoria": "FRUTAS"}, {"num": 43, "id": 165, "nombre": "MONTE DE OLOR MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.81, "categoria": "HIERBAS"}, {"num": 44, "id": 162, "nombre": "MORA MANOJO", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.02, "categoria": "HIERBAS"}, {"num": 45, "id": 149, "nombre": "NANCE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 1.17, "categoria": "FRUTAS"}, {"num": 46, "id": 158, "nombre": "PAPAYA GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 2.2, "categoria": "FRUTAS"}, {"num": 47, "id": 189, "nombre": "PAPAYA JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 2.78, "categoria": "FRUTAS"}, {"num": 48, "id": 157, "nombre": "PAPAYA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 1.58, "categoria": "FRUTAS"}, {"num": 49, "id": 156, "nombre": "PAPAYA PEQUEÑA", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 1.1, "categoria": "FRUTAS"}, {"num": 50, "id": 175, "nombre": "PERA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.43, "categoria": "FRUTAS"}, {"num": 51, "id": 174, "nombre": "PIPIAN", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.24, "categoria": "VERDURAS"}, {"num": 52, "id": 155, "nombre": "PITAHAYA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.03, "categoria": "FRUTAS"}, {"num": 53, "id": 188, "nombre": "PITAHAYA MEDIANA", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 2.0, "categoria": "FRUTAS"}, {"num": 54, "id": 169, "nombre": "UVA ROJA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 2.68, "categoria": "FRUTAS"}, {"num": 55, "id": 170, "nombre": "UVA VERDE", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 3.34, "categoria": "FRUTAS"}, {"num": 56, "id": 178, "nombre": "YUCA", "presentacion": "ESTANDAR", "unidadVenta": 1.0, "precio": 0.48, "categoria": "VERDURAS"}, {"num": 57, "id": 185, "nombre": "ZAPOTE GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 0.75, "categoria": "FRUTAS"}, {"num": 58, "id": 184, "nombre": "ZAPOTE MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 0.59, "categoria": "FRUTAS"}, {"num": 59, "id": 212, "nombre": "HUEVO PEQUEÑO", "presentacion": "PEQUEÑO", "unidadVenta": 1.0, "precio": 3.34, "categoria": "HUEVO"}, {"num": 60, "id": 226, "nombre": "HUEVO MEDIANO", "presentacion": "MEDIANO", "unidadVenta": 1.0, "precio": 3.73, "categoria": "HUEVO"}, {"num": 61, "id": 227, "nombre": "HUEVO GRANDE", "presentacion": "GRANDE", "unidadVenta": 1.0, "precio": 4.25, "categoria": "HUEVO"}, {"num": 62, "id": 228, "nombre": "HUEVO EXTRA GRANDE", "presentacion": "EXTRA GRANDE", "unidadVenta": 1.0, "precio": 4.71, "categoria": "HUEVO"}, {"num": 63, "id": 229, "nombre": "HUEVO JUMBO", "presentacion": "JUMBO", "unidadVenta": 1.0, "precio": 5.05, "categoria": "HUEVO"}]};
+
+        // Paleta Petrol/Teal para Regulados (R) y Terracota/Orange para No Regulados (NR)
+        const TAB_THEME = {
+            R: {
+                key: 'R',
+                label: 'REGULADOS (R)',
+                short: 'R',
+                headerBorder: 'border-teal-700',
+                iconClass: 'bg-teal-800 text-white',
+                pointPill: 'bg-teal-100 text-teal-900 border-teal-300',
+                activeCardBorder: 'border-teal-600 ring-1 ring-teal-600/20',
+                leftAccent: 'border-l-teal-700',
+                excelBtn: 'bg-teal-800 hover:bg-teal-900',
+                pdfHeadRGB: [17, 94, 89]
+            },
+            NR: {
+                key: 'NR',
+                label: 'NO REGULADOS (NR)',
+                short: 'NR',
+                headerBorder: 'border-orange-700',
+                iconClass: 'bg-orange-700 text-white',
+                pointPill: 'bg-orange-100 text-orange-950 border-orange-300',
+                activeCardBorder: 'border-orange-600 ring-1 ring-orange-600/20',
+                leftAccent: 'border-l-orange-600',
+                excelBtn: 'bg-orange-700 hover:bg-orange-800',
+                pdfHeadRGB: [194, 65, 12]
+            }
+        };
+
+        // ==========================================
+        // 2. ESTADO DE LA APLICACIÓN AISLADO POR PUNTO
+        // ==========================================
+        let currentPunto = 'CORINTO';
+        let isPuntoLockedByUrl = false;
+        let activeTab = 'R';
+        let screenMode = 'capture';
+        let searchQuery = '';
+        let statusFilter = 'all';
+        let expandedExtras = {};
+
+        let appState = {
+            date: '',
+            R: [],
+            NR: []
+        };
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDateDisplay(isoStr) {
+            if (!isoStr) return '';
+            const parts = isoStr.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoStr;
+        }
+
+        function getStorageKey(punto, dateIso) {
+            return `bodega_inv_v1_${punto}_${dateIso}`;
+        }
+
+        function getQueueKey(punto) {
+            return `bodega_queue_v1_${punto}`;
+        }
+
+        function buildEmptyTabItems(tabKey) {
+            return OFFICIAL_CATALOG[tabKey].map(item => ({
+                num: item.num,
+                id: item.id,
+                nombre: item.nombre,
+                presentacion: item.presentacion,
+                unidadVenta: item.unidadVenta,
+                precio: item.precio,
+                categoria: item.categoria,
+                invAnterior: 0,
+                ingreso: '',
+                refil: '',
+                ajuste: '',
+                faltante: '',
+                merma: '',
+                cierre: ''
+            }));
+        }
+
+        function findLatestLocalCierreCarryover(punto, dateIso, tabKey) {
+            for (let back = 1; back <= 7; back++) {
+                const candidateDate = shiftIsoDays(dateIso, -back);
+                if (!candidateDate) break;
+                try {
+                    const raw = localStorage.getItem(getStorageKey(punto, candidateDate));
+                    if (!raw) continue;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || !Array.isArray(parsed[tabKey])) continue;
+                    const map = {};
+                    let anyFound = false;
+                    parsed[tabKey].forEach(p => {
+                        if (p.cierre !== '' && p.cierre !== undefined && p.cierre !== null) {
+                            map[p.id] = Number(p.cierre) || 0;
+                            anyFound = true;
+                        }
+                    });
+                    if (anyFound) return map;
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        function loadLocalDayState(punto, dateIso) {
+            const key = getStorageKey(punto, dateIso);
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.R) && Array.isArray(parsed.NR)) {
+                        appState = {
+                            date: dateIso,
+                            R: parsed.R,
+                            NR: parsed.NR
+                        };
+                        // Si la fecha actual se abrió sin arrastre aún, intentar completar desde días anteriores
+                        ['R', 'NR'].forEach(tab => {
+                            const carryMap = findLatestLocalCierreCarryover(punto, dateIso, tab);
+                            if (carryMap) {
+                                appState[tab].forEach(item => {
+                                    if ((Number(item.invAnterior) || 0) === 0 && carryMap[item.id] !== undefined) {
+                                        item.invAnterior = carryMap[item.id];
+                                    }
+                                });
+                            }
+                        });
+                        return true;
+                    }
+                }
+            } catch (e) {
+                console.warn('Error leyendo memoria local:', e);
+            }
+
+            appState = {
+                date: dateIso,
+                R: buildEmptyTabItems('R'),
+                NR: buildEmptyTabItems('NR')
+            };
+
+            ['R', 'NR'].forEach(tab => {
+                const carryMap = findLatestLocalCierreCarryover(punto, dateIso, tab);
+                if (carryMap) {
+                    appState[tab].forEach(item => {
+                        if (carryMap[item.id] !== undefined) {
+                            item.invAnterior = carryMap[item.id];
+                        }
+                    });
+                }
+            });
+
+            saveLocalDayState();
+            return false;
+        }
+
+        function saveLocalDayState() {
+            try {
+                localStorage.setItem(getStorageKey(currentPunto, appState.date), JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Error guardando memoria local:', e);
+            }
+        }
+
+        function getPreviousDateISO(isoStr) {
+            const parts = isoStr.split('-').map(Number);
+            if (parts.length !== 3) return '';
+            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+            dt.setDate(dt.getDate() - 1);
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // ==========================================
+        // 3. FÓRMULAS EXACTAS DE TU EXCEL (R y NR)
+        // ==========================================
+        function toNum(v) {
+            if (v === '' || v === null || v === undefined) return 0;
+            const n = Number(v);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function hasValue(v) {
+            return v !== '' && v !== null && v !== undefined;
+        }
+
+        function calcRowMetrics(item) {
+            const invAnt = toNum(item.invAnterior);
+            const ingreso = toNum(item.ingreso);
+            const refil = toNum(item.refil);
+            const disponible = invAnt + ingreso + refil;
+
+            const ajuste = toNum(item.ajuste);
+            const faltante = toNum(item.faltante);
+            const merma = toNum(item.merma);
+            const hasCierre = hasValue(item.cierre);
+            const cierre = hasCierre ? toNum(item.cierre) : 0;
+
+            const vendidas = hasCierre ? (disponible - (ajuste + faltante + merma + cierre)) : null;
+
+            const uVenta = toNum(item.unidadVenta) || 1;
+            const precio = toNum(item.precio);
+            const ventaDolares = (vendidas !== null) ? ((vendidas / uVenta) * precio) : null;
+
+            const hasAnyMovement = invAnt > 0 || hasValue(item.ingreso) || hasValue(item.refil) ||
+                hasValue(item.ajuste) || hasValue(item.faltante) || hasValue(item.merma) || hasCierre;
+
+            const needsClose = (disponible > 0) && !hasCierre;
+            // Si hay cierre capturado y supera el disponible (apertura/inv. anterior + ingreso + refil)
+            const cierreExceedsDisponible = hasCierre && (cierre > disponible);
+            const negativeSalesWarning = (vendidas !== null && vendidas < 0) || cierreExceedsDisponible;
+            // Aviso preventivo de merma alta: si merma >= 35% de lo disponible (cuando disponible >= 10)
+            // o si merma > 0 cuando no hubo ingreso ni refil y superó la mitad del disponible
+            const highMermaWarning = merma > 0 && (
+                (disponible >= 10 && (merma / disponible) >= 0.35) ||
+                ((ingreso + refil) === 0 && invAnt > 0 && merma > (invAnt * 0.5))
+            );
+
+            return {
+                invAnt,
+                ingreso,
+                refil,
+                disponible,
+                ajuste,
+                faltante,
+                merma,
+                hasCierre,
+                cierre,
+                vendidas,
+                ventaDolares,
+                hasAnyMovement,
+                needsClose,
+                negativeSalesWarning,
+                highMermaWarning
+            };
+        }
+
+        function fmtInt(n) {
+            if (n === null || n === undefined || n === '') return '';
+            return Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        }
+
+        function fmtMoney(n) {
+            if (n === null || n === undefined || n === '') return '$0.00';
+            return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // 4. ACTUALIZACIÓN DE INTERFAZ Y KPIs
+        // ==========================================
+        function updateThemeAndKPIs() {
+            const theme = TAB_THEME[activeTab];
+            const isR = activeTab === 'R';
+
+            const header = document.getElementById('appHeader');
+            header.className = `bg-white sticky top-0 z-30 shadow-xs border-b-2 ${theme.headerBorder} transition-colors duration-200`;
+
+            document.getElementById('headerIconBox').className = `${theme.iconClass} p-2.5 rounded-2xl shadow-xs shrink-0 transition-colors`;
+
+            const pill = document.getElementById('headerPointPill');
+            pill.textContent = currentPunto;
+            pill.className = `${theme.pointPill} border text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full`;
+
+            const kpiCard1 = document.getElementById('kpiCard1');
+            kpiCard1.className = `bg-white rounded-2xl p-3 shadow-xs border border-stone-200 border-l-4 ${theme.leftAccent}`;
+
+            const tabRBtn = document.getElementById('tab-R');
+            const tabNRBtn = document.getElementById('tab-NR');
+
+            if (isR) {
+                tabRBtn.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition bg-teal-800 text-white shadow-xs';
+                tabNRBtn.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition text-stone-600 hover:text-stone-900';
+            } else {
+                tabRBtn.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition text-stone-600 hover:text-stone-900';
+                tabNRBtn.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 transition bg-orange-700 text-white shadow-xs';
+            }
+
+            const exportExcelBtn = document.getElementById('exportExcelBtn');
+            exportExcelBtn.className = `${theme.excelBtn} active:scale-[0.99] text-white font-extrabold text-[11px] sm:text-sm py-3 px-2 sm:px-3 rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition`;
+
+            const list = appState[activeTab];
+            let activeCount = 0;
+            let pendingCloseCount = 0;
+            let closedCount = 0;
+            let totalDollars = 0;
+
+            list.forEach(item => {
+                const m = calcRowMetrics(item);
+                if (m.hasAnyMovement) activeCount++;
+                if (m.needsClose) pendingCloseCount++;
+                if (m.hasCierre) closedCount++;
+                if (m.ventaDolares !== null) totalDollars += m.ventaDolares;
+            });
+
+            document.getElementById('kpiActiveCount').textContent = activeCount;
+            document.getElementById('kpiTotalCatalog').textContent = `/ ${list.length}`;
+            document.getElementById('kpiPendingClose').textContent = pendingCloseCount;
+            document.getElementById('kpiTotalDollars').textContent = fmtMoney(totalDollars);
+
+            document.getElementById('count-all').textContent = list.length;
+            document.getElementById('count-active').textContent = activeCount;
+            document.getElementById('count-pendingClose').textContent = pendingCloseCount;
+            document.getElementById('count-closed').textContent = closedCount;
+        }
+
+        function getFilteredItems() {
+            const q = searchQuery.trim().toLowerCase();
+            return appState[activeTab].filter(item => {
+                const m = calcRowMetrics(item);
+                if (statusFilter === 'active' && !m.hasAnyMovement) return false;
+                if (statusFilter === 'pendingClose' && !m.needsClose) return false;
+                if (statusFilter === 'closed' && !m.hasCierre) return false;
+
+                if (q) {
+                    const matchName = item.nombre.toLowerCase().includes(q);
+                    const matchId = String(item.id).includes(q);
+                    if (!matchName && !matchId) return false;
+                }
+                return true;
+            });
+        }
+
+        // Histórico de mismos días de la semana cargado desde Drive o guardado localmente por punto
+        let remoteWeekdayHistory = { R: {}, NR: {} };
+
+        const SPANISH_WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+        function getWeekdayName(isoStr) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return 'Día';
+            const p = isoStr.split('-').map(Number);
+            const dt = new Date(p[0], p[1] - 1, p[2]);
+            return SPANISH_WEEKDAYS[dt.getDay()] || 'Día';
+        }
+
+        function shiftIsoDays(isoStr, deltaDays) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '';
+            const p = isoStr.split('-').map(Number);
+            const dt = new Date(p[0], p[1] - 1, p[2]);
+            dt.setDate(dt.getDate() + deltaDays);
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Busca historial del mismo día de la semana (7, 14, 21, 28 días atrás) en Drive o en localStorage del punto
+        function getSameWeekdayHistoryForItem(tabKey, item) {
+            const fromRemote = (remoteWeekdayHistory[tabKey] && remoteWeekdayHistory[tabKey][item.id]) || [];
+            if (Array.isArray(fromRemote) && fromRemote.length > 0) {
+                return fromRemote;
+            }
+
+            // Fallback local: revisar 1, 2, 3 y 4 semanas atrás en localStorage para el mismo punto
+            const localHist = [];
+            [7, 14, 21, 28].forEach(daysBack => {
+                const pastDate = shiftIsoDays(appState.date, -daysBack);
+                if (!pastDate) return;
+                try {
+                    const raw = localStorage.getItem(getStorageKey(currentPunto, pastDate));
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    const arr = parsed && parsed[tabKey];
+                    if (!Array.isArray(arr)) return;
+                    const found = arr.find(x => x.id === item.id);
+                    if (!found) return;
+                    const m = calcRowMetrics(found);
+                    if (m.ventaDolares !== null || m.vendidas !== null) {
+                        localHist.push({
+                            fecha: pastDate,
+                            vendidas: m.vendidas !== null ? m.vendidas : 0,
+                            ventaDolares: m.ventaDolares !== null ? m.ventaDolares : 0
+                        });
+                    }
+                } catch (e) {}
+            });
+            return localHist;
+        }
+
+        function evaluateSalesAnomaly(tabKey, item, thresholdPct = 30) {
+            const m = calcRowMetrics(item);
+            const hist = getSameWeekdayHistoryForItem(tabKey, item);
+            const currentDollars = m.ventaDolares !== null ? m.ventaDolares : 0;
+            const currentUnits = m.vendidas !== null ? m.vendidas : 0;
+            const weekdayName = getWeekdayName(appState.date);
+
+            const w1 = hist[0] || null; // 1 semana atrás (mismo día)
+            const w2 = hist[1] || null; // 2 semanas atrás (mismo día)
+
+            const validDollarsHist = hist
+                .map(h => Number(h.ventaDolares))
+                .filter(v => Number.isFinite(v) && v > 0);
+
+            const avgDollars = validDollarsHist.length > 0
+                ? (validDollarsHist.reduce((a, b) => a + b, 0) / validDollarsHist.length)
+                : 0;
+
+            const maxDollars = validDollarsHist.length > 0 ? Math.max(...validDollarsHist) : 0;
+            const minDollars = validDollarsHist.length > 0 ? Math.min(...validDollarsHist) : 0;
+
+            const hasActualSaleToday = (m.hasCierre && (currentDollars > 0 || currentUnits > 0));
+            const hadHistoricalActivity = validDollarsHist.length > 0;
+
+            let isAnomaly = false;
+            let severity = 'normal'; // 'high', 'low', 'zero_drop', 'normal'
+            let reason = '';
+            let pctDiff = 0;
+
+            if (m.cierreExceedsDisponible) {
+                return {
+                    isAnomaly: true,
+                    severity: 'low',
+                    reason: `Cierre (${fmtInt(m.cierre)}) supera lo disponible (${fmtInt(m.disponible)}): no puede quedar más de lo que entró/había.`,
+                    pctDiff: 0,
+                    weekdayName,
+                    currentDollars,
+                    currentUnits,
+                    w1,
+                    w2,
+                    avgDollars,
+                    histCount: hist.length
+                };
+            }
+
+            if (hadHistoricalActivity) {
+                if (avgDollars > 0 && hasActualSaleToday) {
+                    pctDiff = ((currentDollars - avgDollars) / avgDollars) * 100;
+                    if (pctDiff >= thresholdPct) {
+                        isAnomaly = true;
+                        severity = 'high';
+                        reason = `Venta ${fmtMoney(currentDollars)} es +${pctDiff.toFixed(0)}% más alta que el promedio de ${weekdayName}s anteriores (${fmtMoney(avgDollars)}).`;
+                    } else if (pctDiff <= -thresholdPct) {
+                        isAnomaly = true;
+                        severity = 'low';
+                        reason = `Venta ${fmtMoney(currentDollars)} es ${pctDiff.toFixed(0)}% más baja que el promedio de ${weekdayName}s anteriores (${fmtMoney(avgDollars)}).`;
+                    } else if (currentDollars > maxDollars && maxDollars > 0) {
+                        isAnomaly = true;
+                        severity = 'high';
+                        reason = `Supera el máximo registrado en ${weekdayName}s previos (${fmtMoney(maxDollars)}).`;
+                    }
+                } else if (m.hasCierre && currentDollars === 0 && avgDollars >= 5) {
+                    isAnomaly = true;
+                    severity = 'zero_drop';
+                    pctDiff = -100;
+                    reason = `Cerró en $0.00 hoy, mientras los ${weekdayName}s anteriores promediaban ${fmtMoney(avgDollars)}.`;
+                }
+            }
+
+            return {
+                isAnomaly,
+                severity,
+                reason,
+                pctDiff,
+                weekdayName,
+                currentDollars,
+                currentUnits,
+                w1,
+                w2,
+                avgDollars,
+                histCount: hist.length
+            };
+        }
+
+        function updateAnomalyBadge() {
+            const thresholdPct = Number(document.getElementById('anomalyThresholdPct')?.value || 30);
+            const badge = document.getElementById('alertBadgeCount');
+            if (!badge) return;
+
+            let count = 0;
+            appState[activeTab].forEach(item => {
+                if (evaluateSalesAnomaly(activeTab, item, thresholdPct).isAnomaly) count++;
+            });
+
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderAlertsTab(items) {
+            const listEl = document.getElementById('alertsCardsList');
+            const weekdayName = getWeekdayName(appState.date);
+            const thresholdPct = Number(document.getElementById('anomalyThresholdPct')?.value || 30);
+
+            document.getElementById('alertsWeekdayTitle').textContent =
+                `Alertas de ${weekdayName} • Comparativa con mismos días anteriores`;
+            document.getElementById('alertsDayLabel').textContent = weekdayName;
+
+            const evaluated = items
+                .map(item => ({ item, an: evaluateSalesAnomaly(activeTab, item, thresholdPct) }))
+                .filter(entry => entry.an.isAnomaly);
+
+            if (evaluated.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-3xl p-7 text-center border border-stone-200 shadow-xs">
+                        <p class="text-sm font-extrabold text-stone-800">Sin ventas anómalas detectadas para ${weekdayName}</p>
+                        <p class="text-xs text-stone-500 mt-1">
+                            Con el umbral actual (±${thresholdPct}%), las ventas del día se mantienen dentro del comportamiento de ${weekdayName}s anteriores (o aún no hay histórico cargado desde Drive).
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = evaluated.map(({ item, an }) => {
+                const isHigh = an.severity === 'high';
+                const tagClass = isHigh
+                    ? 'bg-amber-100 text-amber-950 border-amber-300'
+                    : 'bg-rose-100 text-rose-900 border-rose-300';
+                const tagText = isHigh ? '▲ Pico / Venta Alta' : '▼ Caída / Venta Atípica';
+                const borderLeft = isHigh ? 'border-l-amber-500' : 'border-l-rose-600';
+
+                const w1Text = an.w1
+                    ? `${fmtMoney(an.w1.ventaDolares)} (${formatDateDisplay(an.w1.fecha)})`
+                    : 'Sin dato';
+                const w2Text = an.w2
+                    ? `${fmtMoney(an.w2.ventaDolares)} (${formatDateDisplay(an.w2.fecha)})`
+                    : 'Sin dato';
+
+                return `
+                <article class="bg-white rounded-3xl p-4 shadow-xs border border-stone-200 border-l-[6px] ${borderLeft}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-extrabold bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">
+                                    ID ${item.id}
+                                </span>
+                                <span class="${tagClass} border text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+                                    ${tagText}
+                                </span>
+                            </div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-stone-900 mt-1">
+                                ${escapeHTML(item.nombre)}
+                            </h3>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="block text-[10px] font-bold text-stone-400 uppercase">Hoy (${an.weekdayName})</span>
+                            <span class="text-base sm:text-lg font-black text-stone-950">${fmtMoney(an.currentDollars)}</span>
+                        </div>
+                    </div>
+
+                    <p class="mt-2 text-xs font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-2xl px-3 py-2">
+                        ${escapeHTML(an.reason)}
+                    </p>
+
+                    <div class="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-stone-50 border border-stone-200 rounded-xl p-2">
+                            <span class="block text-[10px] font-bold text-stone-400 uppercase">1 Sem. Atrás</span>
+                            <span class="text-xs font-extrabold text-stone-800">${escapeHTML(w1Text)}</span>
+                        </div>
+                        <div class="bg-stone-50 border border-stone-200 rounded-xl p-2">
+                            <span class="block text-[10px] font-bold text-stone-400 uppercase">2 Sem. Atrás</span>
+                            <span class="text-xs font-extrabold text-stone-800">${escapeHTML(w2Text)}</span>
+                        </div>
+                        <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-2">
+                            <span class="block text-[10px] font-bold text-teal-800 uppercase">Prom. ${an.weekdayName}s</span>
+                            <span class="text-xs font-black text-teal-950">${fmtMoney(an.avgDollars)}</span>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        function renderActiveScreen() {
+            applyRolePermissionsUI();
+            updateThemeAndKPIs();
+            if (isAdminMode) updateAnomalyBadge();
+            const filtered = getFilteredItems();
+            const emptyState = document.getElementById('emptyState');
+            const captureContainer = document.getElementById('captureContainer');
+            const viewOnlyContainer = document.getElementById('viewOnlyContainer');
+            const alertsContainer = document.getElementById('alertsContainer');
+
+            if (screenMode === 'alerts') {
+                captureContainer.classList.add('hidden');
+                viewOnlyContainer.classList.add('hidden');
+                emptyState.classList.add('hidden');
+                alertsContainer.classList.remove('hidden');
+                renderAlertsTab(filtered);
+                return;
+            }
+
+            alertsContainer.classList.add('hidden');
+
+            if (filtered.length === 0) {
+                captureContainer.classList.add('hidden');
+                viewOnlyContainer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (screenMode === 'capture') {
+                viewOnlyContainer.classList.add('hidden');
+                captureContainer.classList.remove('hidden');
+                renderCaptureCards(filtered);
+            } else {
+                captureContainer.classList.add('hidden');
+                viewOnlyContainer.classList.remove('hidden');
+                renderViewOnlyTable(filtered);
+            }
+        }
+
+        // ==========================================
+        // 5. RENDERIZADO MODO CAPTURA (ESTILO LIBRO DE BODEGA)
+        // ==========================================
+        function renderCaptureCards(items) {
+            const container = document.getElementById('captureContainer');
+            const theme = TAB_THEME[activeTab];
+
+            container.innerHTML = items.map(item => {
+                const m = calcRowMetrics(item);
+                const key = `${activeTab}_${item.id}`;
+                const showExtras = !!expandedExtras[key] || hasValue(item.ajuste) || hasValue(item.faltante);
+
+                let leftStrip = 'border-l-stone-300';
+                let cardBorder = 'border-stone-200';
+                if (m.negativeSalesWarning) {
+                    leftStrip = 'border-l-rose-600';
+                    cardBorder = 'border-rose-400 bg-rose-50/20';
+                } else if (m.needsClose) {
+                    leftStrip = 'border-l-orange-500';
+                    cardBorder = 'border-orange-300';
+                } else if (m.hasCierre) {
+                    leftStrip = activeTab === 'R' ? 'border-l-teal-700' : 'border-l-orange-700';
+                    cardBorder = theme.activeCardBorder;
+                }
+
+                const statusPill = m.hasCierre
+                    ? `<span class="bg-teal-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">✓ Cerrado</span>`
+                    : (m.needsClose
+                        ? `<span class="bg-orange-100 text-orange-900 border border-orange-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Falta cierre</span>`
+                        : '');
+
+                let warnParts = [];
+                if (m.cierreExceedsDisponible) {
+                    warnParts.push(`🚨 Cierre (${fmtInt(m.cierre)}) es mayor a lo disponible (${fmtInt(m.disponible)} = Ayer ${fmtInt(m.invAnt)} + Ingreso ${fmtInt(m.ingreso)} + Refil ${fmtInt(m.refil)}): no puede quedar más de lo que entró/había.`);
+                } else if (m.negativeSalesWarning) {
+                    warnParts.push(`⚠️ Salidas + cierre (${fmtInt(m.ajuste + m.faltante + m.merma + m.cierre)}) superan lo disponible (${fmtInt(m.disponible)}).`);
+                }
+                if (m.highMermaWarning) {
+                    warnParts.push(`🔍 Merma alta (${fmtInt(m.merma)} de ${fmtInt(m.disponible)} disp.): verifica que sea pérdida real y no un Refil.`);
+                }
+                const warningBanner = warnParts.length > 0
+                    ? `<div id="warn-${item.id}" class="mt-2.5 bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold px-3 py-2 rounded-2xl space-y-1">
+                        ${warnParts.map(w => `<div>${w}</div>`).join('')}
+                       </div>`
+                    : `<div id="warn-${item.id}" class="hidden"></div>`;
+
+                return `
+                <article id="card-${item.id}" class="bg-white rounded-3xl p-4 shadow-xs border ${cardBorder} border-l-[6px] ${leftStrip} transition-all">
+                    <!-- Cabecera compacta -->
+                    <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-stone-100">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-extrabold bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">
+                                    #${item.num} • ID ${item.id}
+                                </span>
+                                ${statusPill}
+                            </div>
+                            <h2 class="text-sm sm:text-base font-extrabold text-stone-900 mt-1 leading-snug">
+                                ${escapeHTML(item.nombre)}
+                            </h2>
+                            <p class="text-[11px] text-stone-500 font-medium">
+                                ${escapeHTML(item.presentacion)} • Precio: ${fmtMoney(item.precio)} (x${item.unidadVenta})
+                            </p>
+                        </div>
+                        <button type="button" onclick="toggleExtras(${item.id})"
+                            class="text-[11px] font-bold px-2.5 py-1 rounded-full border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 shrink-0">
+                            ${showExtras ? 'Ocultar Aj./Falt.' : '+ Aj./Falt.'}
+                        </button>
+                    </div>
+
+                    <!-- Flujo de Existencia: Ayer + Ingreso + Refil -> Disponible -->
+                    <div class="mt-3 bg-stone-50 rounded-2xl p-2.5 border border-stone-200/80">
+                        <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-stone-500 mb-2 px-1">
+                            <span>1. Existencia en Bodega</span>
+                            <span class="text-teal-800">Disponible: <strong id="disp-${item.id}" class="text-sm font-black">${fmtInt(m.disponible)}</strong></span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="bg-white border border-stone-200 rounded-xl py-1.5 px-2 text-center flex flex-col justify-center">
+                                <span class="text-[10px] font-bold text-stone-400 uppercase">Inv. Ayer</span>
+                                <span class="text-base sm:text-lg font-extrabold text-stone-700 mt-0.5">${fmtInt(m.invAnt)}</span>
+                            </div>
+                            <div>
+                                <label for="ingreso-${item.id}" class="block text-[10px] font-extrabold text-teal-800 text-center mb-1 uppercase">
+                                    + Ingreso
+                                </label>
+                                <input id="ingreso-${item.id}" type="number" inputmode="numeric" min="0" placeholder="0"
+                                    value="${escapeHTML(item.ingreso)}"
+                                    oninput="handleCellInput(${item.id}, 'ingreso', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-base sm:text-lg font-extrabold border-2 border-teal-200 bg-white text-stone-900 rounded-xl py-1.5 px-1 focus:outline-none focus:border-teal-700 transition">
+                            </div>
+                            <div>
+                                <label for="refil-${item.id}" class="block text-[10px] font-extrabold text-teal-800 text-center leading-tight mb-0.5 uppercase">
+                                    + Refil (Suma)
+                                </label>
+                                <span class="block text-[9px] text-teal-700/80 font-semibold text-center mb-1 leading-none">
+                                    Reposición extra
+                                </span>
+                                <input id="refil-${item.id}" type="number" inputmode="numeric" min="0" placeholder="0"
+                                    value="${escapeHTML(item.refil)}"
+                                    oninput="handleCellInput(${item.id}, 'refil', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-base sm:text-lg font-extrabold border-2 border-teal-300 bg-white text-stone-900 rounded-xl py-1.5 px-1 focus:outline-none focus:border-teal-700 transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Flujo de Cierre: Merma + Cierre Físico -> Vendidas y Venta $ -->
+                    <div class="mt-2.5 bg-orange-50/50 rounded-2xl p-2.5 border border-orange-200/70">
+                        <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-orange-900 mb-2 px-1">
+                            <span>2. Merma y Cierre Físico</span>
+                            <span>Vendidas: <strong id="vend-${item.id}" class="text-xs font-black text-stone-900">${m.vendidas !== null ? fmtInt(m.vendidas) : '—'}</strong> • <strong id="dol-${item.id}" class="text-xs font-black text-teal-800">${m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '—'}</strong></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="merma-${item.id}" class="block text-[10px] font-extrabold text-orange-900 text-center leading-tight mb-0.5 uppercase">
+                                    Merma (Resta)
+                                </label>
+                                <span class="block text-[9px] text-orange-800/80 font-semibold text-center mb-1 leading-none">
+                                    Pérdida / daño
+                                </span>
+                                <input id="merma-${item.id}" type="number" inputmode="numeric" min="0" placeholder="0"
+                                    value="${escapeHTML(item.merma)}"
+                                    oninput="handleCellInput(${item.id}, 'merma', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-base sm:text-lg font-extrabold border-2 border-orange-300 bg-white text-stone-900 rounded-xl py-1.5 px-1 focus:outline-none focus:border-orange-700 transition">
+                            </div>
+                            <div>
+                                <label for="cierre-${item.id}" class="block text-[10px] font-extrabold text-stone-900 text-center mb-1 uppercase">
+                                    Cierre Físico
+                                </label>
+                                <input id="cierre-${item.id}" type="number" inputmode="numeric" min="0" placeholder="-"
+                                    value="${escapeHTML(item.cierre)}"
+                                    oninput="handleCellInput(${item.id}, 'cierre', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-base sm:text-lg font-black border-2 border-stone-400 bg-white text-stone-950 rounded-xl py-1.5 px-1 focus:outline-none focus:border-stone-900 transition">
+                            </div>
+                        </div>
+
+                        <!-- Opcional: Ajuste y Faltante -->
+                        <div id="extras-${item.id}" class="${showExtras ? 'grid' : 'hidden'} grid-cols-2 gap-2 mt-2 pt-2 border-t border-orange-200/60">
+                            <div>
+                                <label for="ajuste-${item.id}" class="block text-[10px] font-bold text-stone-600 text-center mb-1 uppercase">
+                                    Ajuste
+                                </label>
+                                <input id="ajuste-${item.id}" type="number" inputmode="numeric" placeholder="0"
+                                    value="${escapeHTML(item.ajuste)}"
+                                    oninput="handleCellInput(${item.id}, 'ajuste', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-sm font-extrabold border border-stone-300 bg-white text-stone-900 rounded-xl py-1.5 px-1 focus:outline-none focus:border-stone-900">
+                            </div>
+                            <div>
+                                <label for="faltante-${item.id}" class="block text-[10px] font-bold text-stone-600 text-center mb-1 uppercase">
+                                    Faltante
+                                </label>
+                                <input id="faltante-${item.id}" type="number" inputmode="numeric" min="0" placeholder="0"
+                                    value="${escapeHTML(item.faltante)}"
+                                    oninput="handleCellInput(${item.id}, 'faltante', this.value)"
+                                    onfocus="this.select()"
+                                    class="w-full text-center text-sm font-extrabold border border-stone-300 bg-white text-stone-900 rounded-xl py-1.5 px-1 focus:outline-none focus:border-stone-900">
+                            </div>
+                        </div>
+                    </div>
+
+                    ${warningBanner}
+                </article>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. RENDERIZADO MODO VISTA (TABLA SOLO LECTURA)
+        // ==========================================
+        function renderViewOnlyTable(items) {
+            const tbody = document.getElementById('viewOnlyTableBody');
+            const tfoot = document.getElementById('viewOnlyTableFoot');
+
+            let sumInvAnt = 0, sumIng = 0, sumRef = 0, sumDisp = 0;
+            let sumAj = 0, sumFalt = 0, sumMerma = 0, sumCierre = 0;
+            let sumVend = 0, sumDol = 0;
+
+            tbody.innerHTML = items.map((item, idx) => {
+                const m = calcRowMetrics(item);
+                sumInvAnt += m.invAnt;
+                sumIng += m.ingreso;
+                sumRef += m.refil;
+                sumDisp += m.disponible;
+                sumAj += m.ajuste;
+                sumFalt += m.faltante;
+                sumMerma += m.merma;
+                if (m.hasCierre) sumCierre += m.cierre;
+                if (m.vendidas !== null) sumVend += m.vendidas;
+                if (m.ventaDolares !== null) sumDol += m.ventaDolares;
+
+                const rowBg = m.negativeSalesWarning
+                    ? 'bg-rose-50'
+                    : (m.needsClose ? 'bg-orange-50/70' : (idx % 2 === 1 ? 'bg-stone-50' : 'bg-white'));
+
+                return `
+                <tr class="${rowBg} transition-colors">
+                    <td class="py-2 px-2 text-center text-stone-500 font-semibold border-r border-stone-200">${item.num}</td>
+                    <td class="py-2 px-2.5 text-center font-bold text-stone-600 border-r border-stone-200">${item.id}</td>
+                    <td class="py-2 px-3 font-extrabold text-stone-900 border-r border-stone-200 sticky left-0 ${rowBg} z-10">${escapeHTML(item.nombre)}</td>
+                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${fmtInt(m.invAnt)}</td>
+                    <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.ingreso) ? fmtInt(m.ingreso) : ''}</td>
+                    <td class="py-2 px-2.5 text-right font-bold text-teal-800 border-r border-stone-200">${hasValue(item.refil) ? fmtInt(m.refil) : ''}</td>
+                    <td class="py-2 px-2.5 text-right font-black text-cyan-950 bg-cyan-50/60 border-r border-stone-200">${fmtInt(m.disponible)}</td>
+                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.ajuste) ? fmtInt(m.ajuste) : ''}</td>
+                    <td class="py-2 px-2.5 text-right font-semibold text-stone-700 border-r border-stone-200">${hasValue(item.faltante) ? fmtInt(m.faltante) : ''}</td>
+                    <td class="py-2 px-2.5 text-right font-bold ${m.merma > 0 ? 'text-orange-950 bg-orange-100/90' : 'text-orange-800'} border-r border-stone-200">${hasValue(item.merma) ? fmtInt(m.merma) : ''}</td>
+                    <td class="py-2 px-2.5 text-right font-black text-stone-900 border-r border-stone-200">${m.hasCierre ? fmtInt(m.cierre) : (m.needsClose ? '⚠️' : '')}</td>
+                    <td class="py-2 px-2.5 text-right font-extrabold text-teal-900 bg-teal-50/50 border-r border-stone-200">${m.vendidas !== null ? fmtInt(m.vendidas) : ''}</td>
+                    <td class="py-2 px-3 text-right font-black text-stone-900 bg-amber-50/80">${m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '$0.00'}</td>
+                </tr>
+                `;
+            }).join('');
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="3" class="py-2.5 px-3 text-left sticky left-0 bg-stone-900 z-10">TOTALES (FILTRO ACTUAL)</td>
+                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumInvAnt)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumIng)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumRef)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-cyan-200">${fmtInt(sumDisp)}</td>
+                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumAj)}</td>
+                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumFalt)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-orange-300">${fmtInt(sumMerma)}</td>
+                    <td class="py-2.5 px-2.5 text-right">${fmtInt(sumCierre)}</td>
+                    <td class="py-2.5 px-2.5 text-right text-teal-300">${fmtInt(sumVend)}</td>
+                    <td class="py-2.5 px-3 text-right text-amber-300">${fmtMoney(sumDol)}</td>
+                </tr>
+            `;
+        }
+
+        // ==========================================
+        // 7. MANEJO DE ENTRADAS Y SINCRONIZACIÓN CLOUD
+        // ==========================================
+        function toggleExtras(id) {
+            const key = `${activeTab}_${id}`;
+            expandedExtras[key] = !expandedExtras[key];
+            const el = document.getElementById(`extras-${id}`);
+            if (el) {
+                el.classList.toggle('hidden', !expandedExtras[key]);
+                el.classList.toggle('grid', expandedExtras[key]);
+            }
+        }
+
+        function handleCellInput(id, field, rawVal) {
+            const item = appState[activeTab].find(x => x.id === id);
+            if (!item) return;
+
+            if (rawVal === '') {
+                item[field] = '';
+            } else {
+                const cleaned = field === 'ajuste'
+                    ? rawVal.replace(/[^0-9-]/g, '')
+                    : rawVal.replace(/[^0-9]/g, '');
+                item[field] = cleaned;
+                const inp = document.getElementById(`${field}-${id}`);
+                if (inp && inp.value !== cleaned) inp.value = cleaned;
+            }
+
+            const m = calcRowMetrics(item);
+
+            const dispEl = document.getElementById(`disp-${id}`);
+            const vendEl = document.getElementById(`vend-${id}`);
+            const dolEl = document.getElementById(`dol-${id}`);
+            const warnEl = document.getElementById(`warn-${id}`);
+
+            if (dispEl) dispEl.textContent = fmtInt(m.disponible);
+            if (vendEl) vendEl.textContent = m.vendidas !== null ? fmtInt(m.vendidas) : '—';
+            if (dolEl) dolEl.textContent = m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '—';
+
+            if (warnEl) {
+                const liveWarns = [];
+                if (m.cierreExceedsDisponible) {
+                    liveWarns.push(`🚨 Cierre (${fmtInt(m.cierre)}) es mayor a lo disponible (${fmtInt(m.disponible)} = Ayer ${fmtInt(m.invAnt)} + Ingreso ${fmtInt(m.ingreso)} + Refil ${fmtInt(m.refil)}): no puede quedar más de lo que entró/había.`);
+                } else if (m.negativeSalesWarning) {
+                    liveWarns.push(`⚠️ Salidas + cierre (${fmtInt(m.ajuste + m.faltante + m.merma + m.cierre)}) superan lo disponible (${fmtInt(m.disponible)}).`);
+                }
+                if (m.highMermaWarning) {
+                    liveWarns.push(`🔍 Merma alta (${fmtInt(m.merma)} de ${fmtInt(m.disponible)} disp.): verifica que sea pérdida real y no un Refil.`);
+                }
+                if (liveWarns.length > 0) {
+                    warnEl.className = 'mt-2.5 bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold px-3 py-2 rounded-2xl space-y-1';
+                    warnEl.innerHTML = liveWarns.map(w => `<div>${w}</div>`).join('');
+                } else {
+                    warnEl.className = 'hidden';
+                    warnEl.innerHTML = '';
+                }
+            }
+
+            updateThemeAndKPIs();
+            saveLocalDayState();
+            scheduleCloudPush(activeTab, item);
+        }
+
+        const pushTimers = {};
+        let pushInFlight = false;
+
+        function getCloudQueue() {
+            try {
+                const raw = localStorage.getItem(getQueueKey(currentPunto));
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCloudQueue(q) {
+            try {
+                localStorage.setItem(getQueueKey(currentPunto), JSON.stringify(q));
+            } catch (e) {}
+        }
+
+        function updateCloudBadge(state = 'idle') {
+            const dot = document.getElementById('cloudDot');
+            const text = document.getElementById('cloudText');
+            const badge = document.getElementById('cloudSyncBadge');
+            if (!dot || !text || !badge) return;
+
+            const pending = getCloudQueue().length;
+
+            if (!BODEGA_APPS_SCRIPT_URL || BODEGA_APPS_SCRIPT_URL.startsWith('PEGA_AQUI')) {
+                dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+                text.textContent = 'Modo Local';
+                badge.className = 'text-[11px] font-bold bg-stone-100 text-stone-700 px-3 py-1.5 rounded-full border border-stone-300 flex items-center gap-1.5';
+                return;
+            }
+
+            if (state === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-orange-500 animate-ping';
+                text.textContent = 'Subiendo...';
+                badge.className = 'text-[11px] font-bold bg-orange-50 text-orange-900 px-3 py-1.5 rounded-full border border-orange-300 flex items-center gap-1.5';
+            } else if (!navigator.onLine || pending > 0) {
+                dot.className = 'w-2 h-2 rounded-full bg-orange-500';
+                text.textContent = `Pendiente (${pending})`;
+                badge.className = 'text-[11px] font-bold bg-orange-50 text-orange-900 px-3 py-1.5 rounded-full border border-orange-300 flex items-center gap-1.5';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-teal-600';
+                text.textContent = 'Nube OK';
+                badge.className = 'text-[11px] font-bold bg-teal-50 text-teal-900 px-3 py-1.5 rounded-full border border-teal-300 flex items-center gap-1.5';
+            }
+        }
+
+        function scheduleCloudPush(tabKey, item) {
+            if (!BODEGA_APPS_SCRIPT_URL || BODEGA_APPS_SCRIPT_URL.startsWith('PEGA_AQUI')) return;
+
+            const timerKey = `${currentPunto}_${appState.date}_${tabKey}_${item.id}`;
+            if (pushTimers[timerKey]) clearTimeout(pushTimers[timerKey]);
+
+            pushTimers[timerKey] = setTimeout(() => {
+                const entry = {
+                    syncKey: timerKey,
+                    punto: currentPunto,
+                    fecha: appState.date,
+                    tab: tabKey,
+                    id: item.id,
+                    ingreso: item.ingreso,
+                    refil: item.refil,
+                    ajuste: item.ajuste,
+                    faltante: item.faltante,
+                    merma: item.merma,
+                    cierre: item.cierre
+                };
+
+                const q = getCloudQueue();
+                const idx = q.findIndex(x => x.syncKey === timerKey);
+                if (idx >= 0) q[idx] = entry;
+                else q.push(entry);
+                saveCloudQueue(q);
+                flushCloudQueue();
+            }, 2200);
+        }
+
+        async function flushCloudQueue() {
+            if (!BODEGA_APPS_SCRIPT_URL || BODEGA_APPS_SCRIPT_URL.startsWith('PEGA_AQUI')) {
+                updateCloudBadge();
+                return;
+            }
+            if (pushInFlight) return;
+
+            const q = getCloudQueue();
+            if (q.length === 0) {
+                updateCloudBadge('idle');
+                return;
+            }
+
+            if (!navigator.onLine) {
+                updateCloudBadge('offline');
+                return;
+            }
+
+            pushInFlight = true;
+            updateCloudBadge('syncing');
+
+            try {
+                const batch = [...q];
+                await fetch(BODEGA_APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ punto: currentPunto, items: batch })
+                });
+
+                const sentKeys = new Set(batch.map(x => x.syncKey));
+                const remaining = getCloudQueue().filter(x => !sentKeys.has(x.syncKey));
+                saveCloudQueue(remaining);
+                updateCloudBadge('idle');
+            } catch (err) {
+                console.warn('Error sincronizando pendientes:', err);
+                updateCloudBadge('offline');
+            } finally {
+                pushInFlight = false;
+            }
+        }
+
+        function forcePushAllCloud() {
+            if (!BODEGA_APPS_SCRIPT_URL || BODEGA_APPS_SCRIPT_URL.startsWith('PEGA_AQUI')) {
+                showToast('Falta pegar la URL de Apps Script en el código');
+                return;
+            }
+
+            const q = getCloudQueue();
+            ['R', 'NR'].forEach(tabKey => {
+                appState[tabKey].forEach(item => {
+                    const m = calcRowMetrics(item);
+                    if (!m.hasAnyMovement) return;
+                    const syncKey = `${currentPunto}_${appState.date}_${tabKey}_${item.id}`;
+                    const entry = {
+                        syncKey,
+                        punto: currentPunto,
+                        fecha: appState.date,
+                        tab: tabKey,
+                        id: item.id,
+                        ingreso: item.ingreso,
+                        refil: item.refil,
+                        ajuste: item.ajuste,
+                        faltante: item.faltante,
+                        merma: item.merma,
+                        cierre: item.cierre
+                    };
+                    const idx = q.findIndex(x => x.syncKey === syncKey);
+                    if (idx >= 0) q[idx] = entry;
+                    else q.push(entry);
+                });
+            });
+
+            saveCloudQueue(q);
+            showToast('Subiendo pendientes a Google Drive...');
+            flushCloudQueue();
+        }
+
+        async function syncFromCloud(showFeedback = false) {
+            if (!BODEGA_APPS_SCRIPT_URL || BODEGA_APPS_SCRIPT_URL.startsWith('PEGA_AQUI')) {
+                if (showFeedback) showToast('Configura primero la URL de Apps Script');
+                return;
+            }
+            if (!navigator.onLine) {
+                if (showFeedback) showToast('Sin conexión: usando memoria local del teléfono');
+                return;
+            }
+
+            try {
+                if (showFeedback) showToast('Consultando saldos en Google Drive...');
+                const url = `${BODEGA_APPS_SCRIPT_URL}?punto=${encodeURIComponent(currentPunto)}&fecha=${encodeURIComponent(appState.date)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (!data || !data.ok) {
+                    if (showFeedback) showToast(data && data.error ? data.error : 'No se pudo leer Drive');
+                    return;
+                }
+
+                const pendingKeys = new Set(getCloudQueue().map(x => x.syncKey));
+
+                ['R', 'NR'].forEach(tabKey => {
+                    const remoteMap = data[tabKey] || {};
+                    appState[tabKey].forEach(item => {
+                        const rRow = remoteMap[item.id];
+                        if (!rRow) return;
+
+                        item.invAnterior = Number(rRow.invAnterior) || 0;
+
+                        const syncKey = `${currentPunto}_${appState.date}_${tabKey}_${item.id}`;
+                        if (!pendingKeys.has(syncKey)) {
+                            item.ingreso = rRow.ingreso !== '' ? String(rRow.ingreso) : '';
+                            item.refil = rRow.refil !== '' ? String(rRow.refil) : '';
+                            item.ajuste = rRow.ajuste !== '' ? String(rRow.ajuste) : '';
+                            item.faltante = rRow.faltante !== '' ? String(rRow.faltante) : '';
+                            item.merma = rRow.merma !== '' ? String(rRow.merma) : '';
+                            item.cierre = rRow.cierre !== '' ? String(rRow.cierre) : '';
+                        }
+                    });
+                });
+
+                if (data.weekdayHistory) {
+                    remoteWeekdayHistory = {
+                        R: data.weekdayHistory.R || {},
+                        NR: data.weekdayHistory.NR || {}
+                    };
+                }
+                saveLocalDayState();
+                renderActiveScreen();
+                if (showFeedback) showToast(`Saldos actualizados de AgroMercado ${currentPunto}`);
+            } catch (err) {
+                console.warn('Error leyendo desde Drive:', err);
+                if (showFeedback) showToast('Sin respuesta de Drive (modo local activo)');
+            }
+        }
+
+        // ==========================================
+        // 8. NAVEGACIÓN DE PESTAÑAS, MODOS Y FILTROS
+        // ==========================================
+        function switchCatalogTab(tabKey) {
+            if (!TAB_THEME[tabKey]) return;
+            activeTab = tabKey;
+            renderActiveScreen();
+        }
+
+        function setScreenMode(mode) {
+            screenMode = mode;
+            const btnCap = document.getElementById('modeBtn-capture');
+            const btnView = document.getElementById('modeBtn-view');
+            const btnAlerts = document.getElementById('modeBtn-alerts');
+
+            const inactiveClass = 'flex-1 py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 relative';
+
+            btnCap.className = mode === 'capture'
+                ? 'flex-1 py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-stone-900 text-white shadow-xs'
+                : inactiveClass.replace(' relative', '');
+
+            btnView.className = mode === 'view'
+                ? 'flex-1 py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-teal-800 text-white shadow-xs'
+                : inactiveClass.replace(' relative', '');
+
+            btnAlerts.className = mode === 'alerts'
+                ? 'flex-1 py-2.5 px-2.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition bg-amber-600 text-white shadow-xs relative'
+                : inactiveClass;
+
+            renderActiveScreen();
+        }
+
+        function setStatusFilter(f) {
+            statusFilter = f;
+            ['all', 'active', 'pendingClose', 'closed'].forEach(k => {
+                const btn = document.getElementById(`filter-${k}`);
+                if (!btn) return;
+                btn.className = k === f
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-stone-900 text-white shadow-xs transition shrink-0'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-stone-700 border border-stone-300 hover:bg-stone-50 transition shrink-0';
+            });
+            renderActiveScreen();
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderActiveScreen();
+        }
+
+        function resetFilters() {
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            setStatusFilter('all');
+        }
+
+        function openResetModal() {
+            document.getElementById('resetModalTitle').textContent = `¿Limpiar ${TAB_THEME[activeTab].label}?`;
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function confirmResetTab() {
+            appState[activeTab].forEach(item => {
+                item.ingreso = '';
+                item.refil = '';
+                item.ajuste = '';
+                item.faltante = '';
+                item.merma = '';
+                item.cierre = '';
+                scheduleCloudPush(activeTab, item);
+            });
+            saveLocalDayState();
+            renderActiveScreen();
+            closeResetModal();
+            showToast(`Capturas de ${TAB_THEME[activeTab].label} limpiadas`);
+        }
+
+        // ==========================================
+        // 9. EXPORTACIÓN EXCEL (.XLSX) CON DOS PESTAÑAS (REGULADOS Y NO REGULADOS)
+        // ==========================================
+        function buildInventoryWorksheet(tabKey, dateDisplay) {
+            const theme = TAB_THEME[tabKey];
+            const items = appState[tabKey];
+
+            let totalDolares = 0;
+            items.forEach(it => {
+                const m = calcRowMetrics(it);
+                if (m.ventaDolares !== null) totalDolares += m.ventaDolares;
+            });
+
+            const wsData = [
+                [`AGROMERCADO ${currentPunto} - INVENTARIO DIARIO (${theme.label})`, '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'VENTA DEL DÍA:', Number(totalDolares.toFixed(2))],
+                [
+                    '#', 'FECHA', 'ID', 'NOMBRE DEL PRODUCTO', 'INVT DIA ANTERIOR',
+                    'INGRESO DIARIO', 'REFIL', 'DISPONIBLE', 'AJUSTE', 'FALTANTE',
+                    'MERMA', 'CIERRE', 'PRESENTACION', 'UNIDAD VENTA', 'PRECIO',
+                    'UNDS TOTALES VENDIDAS', 'VENTA DOLARES'
+                ]
+            ];
+
+            items.forEach(item => {
+                const m = calcRowMetrics(item);
+                wsData.push([
+                    item.num,
+                    dateDisplay,
+                    item.id,
+                    item.nombre,
+                    m.invAnt,
+                    hasValue(item.ingreso) ? m.ingreso : '',
+                    hasValue(item.refil) ? m.refil : '',
+                    m.disponible,
+                    hasValue(item.ajuste) ? m.ajuste : '',
+                    hasValue(item.faltante) ? m.faltante : '',
+                    hasValue(item.merma) ? m.merma : '',
+                    m.hasCierre ? m.cierre : '',
+                    item.presentacion,
+                    item.unidadVenta,
+                    item.precio,
+                    m.vendidas !== null ? m.vendidas : '',
+                    m.ventaDolares !== null ? Number(m.ventaDolares.toFixed(2)) : 0
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+            ws['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } }
+            ];
+
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 12 }, { wch: 7 }, { wch: 32 }, { wch: 14 },
+                { wch: 14 }, { wch: 11 }, { wch: 13 }, { wch: 11 }, { wch: 11 },
+                { wch: 11 }, { wch: 11 }, { wch: 14 }, { wch: 12 }, { wch: 10 },
+                { wch: 18 }, { wch: 15 }
+            ];
+
+            const thinBorder = {
+                top: { style: 'thin', color: { rgb: 'D6D3D1' } },
+                bottom: { style: 'thin', color: { rgb: 'D6D3D1' } },
+                left: { style: 'thin', color: { rgb: 'D6D3D1' } },
+                right: { style: 'thin', color: { rgb: 'D6D3D1' } }
+            };
+
+            const bannerAccent = tabKey === 'R' ? '115E59' : 'C2410C';
+            const lastR = wsData.length - 1;
+
+            for (let R = 0; R <= lastR; R++) {
+                for (let C = 0; C <= 16; C++) {
+                    const ref = XLSX.utils.encode_cell({ r: R, c: C });
+                    if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+
+                    if (R === 0) {
+                        ws[ref].s = {
+                            font: { bold: true, sz: 12, color: { rgb: 'FFFFFF' } },
+                            fill: { fgColor: { rgb: C === 16 ? bannerAccent : '1C1917' } },
+                            alignment: { horizontal: C >= 15 ? 'right' : 'left', vertical: 'center' },
+                            numFmt: C === 16 ? '$#,##0.00' : undefined
+                        };
+                    } else if (R === 1) {
+                        let bg = '292524';
+                        let fg = 'FFFFFF';
+                        if (C >= 4 && C <= 6) { bg = bannerAccent; fg = 'FFFFFF'; }
+                        else if (C === 7) { bg = '164E63'; fg = 'FFFFFF'; }
+                        else if (C >= 8 && C <= 11) { bg = 'FDBA74'; fg = '1C1917'; }
+                        else if (C === 15) { bg = '134E4A'; fg = 'FFFFFF'; }
+                        else if (C === 16) { bg = 'FDE68A'; fg = '1C1917'; }
+
+                        ws[ref].s = {
+                            font: { bold: true, sz: 9.5, color: { rgb: fg } },
+                            fill: { fgColor: { rgb: bg } },
+                            border: thinBorder,
+                            alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+                        };
+                    } else {
+                        let rowFill = 'FFFFFF';
+                        if (C === 7) rowFill = 'ECFEFF';
+                        else if (C === 15) rowFill = 'F0FDFA';
+                        else if (C === 16) rowFill = 'FEF3C7';
+
+                        ws[ref].s = {
+                            font: { bold: C === 7 || C === 15 || C === 16, sz: 9.5, color: { rgb: '1C1917' } },
+                            fill: { fgColor: { rgb: rowFill } },
+                            border: thinBorder,
+                            alignment: { horizontal: C === 3 ? 'left' : (C <= 2 || C === 12 ? 'center' : 'right'), vertical: 'center' },
+                            numFmt: C === 14 || C === 16 ? '$#,##0.00' : (C >= 4 && C <= 11 || C === 15 ? '#,##0' : undefined)
+                        };
+                    }
+                }
+            }
+
+            return ws;
+        }
+
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Librería Excel cargando, intenta de nuevo');
+                return;
+            }
+
+            const dateDisplay = formatDateDisplay(appState.date);
+            const wb = XLSX.utils.book_new();
+
+            const wsRegulados = buildInventoryWorksheet('R', dateDisplay);
+            const wsNoRegulados = buildInventoryWorksheet('NR', dateDisplay);
+
+            XLSX.utils.book_append_sheet(wb, wsRegulados, 'REGULADOS');
+            XLSX.utils.book_append_sheet(wb, wsNoRegulados, 'NO REGULADOS');
+
+            const cleanDate = appState.date.replace(/-/g, '');
+            XLSX.writeFile(wb, `AgroMercado_${currentPunto}_${cleanDate}.xlsx`);
+            showToast('Excel descargado (Regulados y No Regulados)');
+        }
+
+        // ==========================================
+        // 10. EXPORTACIÓN PDF HORIZONTAL DE RESPALDO
+        // ==========================================
+        function exportToPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('Librería PDF cargando, intenta de nuevo');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
+            const theme = TAB_THEME[activeTab];
+            const dateDisplay = formatDateDisplay(appState.date);
+
+            const activeItems = appState[activeTab].filter(it => calcRowMetrics(it).hasAnyMovement);
+            const listToPrint = activeItems.length > 0 ? activeItems : appState[activeTab];
+
+            let totalDolares = 0;
+            let totalVendidas = 0;
+
+            const bodyRows = listToPrint.map(item => {
+                const m = calcRowMetrics(item);
+                if (m.ventaDolares !== null) totalDolares += m.ventaDolares;
+                if (m.vendidas !== null) totalVendidas += m.vendidas;
+
+                return [
+                    item.num,
+                    item.id,
+                    item.nombre,
+                    fmtInt(m.invAnt),
+                    hasValue(item.ingreso) ? fmtInt(m.ingreso) : '-',
+                    hasValue(item.refil) ? fmtInt(m.refil) : '-',
+                    fmtInt(m.disponible),
+                    hasValue(item.ajuste) ? fmtInt(m.ajuste) : '-',
+                    hasValue(item.faltante) ? fmtInt(m.faltante) : '-',
+                    hasValue(item.merma) ? fmtInt(m.merma) : '-',
+                    m.hasCierre ? fmtInt(m.cierre) : 'PEND.',
+                    m.vendidas !== null ? fmtInt(m.vendidas) : '-',
+                    m.ventaDolares !== null ? fmtMoney(m.ventaDolares) : '$0.00'
+                ];
+            });
+
+            bodyRows.push([
+                '', '', 'TOTALES DEL REPORTE', '', '', '', '', '', '', '', '',
+                fmtInt(totalVendidas),
+                fmtMoney(totalDolares)
+            ]);
+
+            doc.setFillColor(28, 25, 23);
+            doc.rect(0, 0, 280, 24, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text(`AGROMERCADO ${currentPunto} - CIERRE DE INVENTARIO (${theme.label})`, 12, 10);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.text(`Fecha: ${dateDisplay}   |   Productos reportados: ${listToPrint.length}   |   Venta Total: ${fmtMoney(totalDolares)}`, 12, 17.5);
+
+            doc.autoTable({
+                startY: 28,
+                head: [[
+                    '#', 'ID', 'Producto', 'Inv. Ant.', 'Ingreso', 'Refil', 'Disp.',
+                    'Ajuste', 'Falt.', 'Merma', 'Cierre', 'Vendidas', 'Venta $'
+                ]],
+                body: bodyRows,
+                theme: 'grid',
+                styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.8, textColor: [28, 25, 23] },
+                headStyles: { fillColor: theme.pdfHeadRGB, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 8 },
+                    1: { halign: 'center', cellWidth: 11 },
+                    2: { halign: 'left', cellWidth: 68 },
+                    3: { halign: 'right', cellWidth: 16 },
+                    4: { halign: 'right', cellWidth: 16 },
+                    5: { halign: 'right', cellWidth: 15 },
+                    6: { halign: 'right', cellWidth: 16, fontStyle: 'bold' },
+                    7: { halign: 'right', cellWidth: 14 },
+                    8: { halign: 'right', cellWidth: 14 },
+                    9: { halign: 'right', cellWidth: 15 },
+                    10: { halign: 'right', cellWidth: 16, fontStyle: 'bold' },
+                    11: { halign: 'right', cellWidth: 18, fontStyle: 'bold' },
+                    12: { halign: 'right', cellWidth: 23, fontStyle: 'bold' }
+                },
+                didParseCell: function (data) {
+                    if (data.row.index === bodyRows.length - 1) {
+                        data.cell.styles.fillColor = [28, 25, 23];
+                        data.cell.styles.textColor = [255, 255, 255];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                }
+            });
+
+            const cleanDate = appState.date.replace(/-/g, '');
+            doc.save(`Respaldo_Cierre_${currentPunto}_${activeTab}_${cleanDate}.pdf`);
+            showToast('PDF de respaldo guardado');
+        }
+
+        // ==========================================
+        // 11. WHATSAPP Y TOAST
+        // ==========================================
+        function openWhatsappModal() {
+            const theme = TAB_THEME[activeTab];
+            const dateDisplay = formatDateDisplay(appState.date);
+            const items = appState[activeTab].filter(it => calcRowMetrics(it).hasAnyMovement);
+
+            let totalDol = 0;
+            let pendingCount = 0;
+            const lines = [
+                `*CIERRE BODEGA - AGROMERCADO ${currentPunto}*`,
+                `📋 *Catálogo:* ${theme.label}`,
+                `📅 *Fecha:* ${dateDisplay}`,
+                `----------------------------------`
+            ];
+
+            items.forEach((item, idx) => {
+                const m = calcRowMetrics(item);
+                if (m.ventaDolares !== null) totalDol += m.ventaDolares;
+                if (m.needsClose) pendingCount++;
+                const cierreTxt = m.hasCierre ? fmtInt(m.cierre) : '⚠️ PENDIENTE';
+                const vendTxt = m.vendidas !== null ? `${fmtInt(m.vendidas)} unds (${fmtMoney(m.ventaDolares)})` : '-';
+                lines.push(
+                    `${idx + 1}. *${item.nombre}*\n` +
+                    `   Ant: ${fmtInt(m.invAnt)} | Ing: ${fmtInt(m.ingreso)} | Ref: ${fmtInt(m.refil)} | Mer: ${fmtInt(m.merma)}\n` +
+                    `   *Cierre: ${cierreTxt}* | Venta: ${vendTxt}`
+                );
+            });
+
+            lines.push(`----------------------------------`);
+            lines.push(`📦 *Productos con mov.:* ${items.length}`);
+            if (pendingCount > 0) lines.push(`⚠️ *Pendientes de cierre:* ${pendingCount}`);
+            lines.push(`💵 *Venta Total (${theme.short}):* ${fmtMoney(totalDol)}`);
+
+            document.getElementById('whatsappPreviewText').value = lines.join('\n');
+            document.getElementById('whatsappModal').classList.remove('hidden');
+        }
+
+        function closeWhatsappModal() {
+            document.getElementById('whatsappModal').classList.add('hidden');
+        }
+
+        function copyWhatsappMessage() {
+            const ta = document.getElementById('whatsappPreviewText');
+            ta.select();
+            ta.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Resumen copiado');
+        }
+
+        function sendDirectWhatsapp() {
+            const msg = document.getElementById('whatsappPreviewText').value;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden', 'toast-enter');
+            void t.offsetWidth;
+            t.classList.add('toast-enter');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+        }
+
+        // ==========================================
+        // 11B. CONTROL DE ROL ADMINISTRADOR VS BODEGUERO
+        // ==========================================
+        const ADMIN_ACCESS_PIN = '5034';
+        let isAdminMode = false;
+
+        function applyRolePermissionsUI() {
+            const switcherGrid = document.getElementById('modeSwitcherGrid');
+            const btnAlerts = document.getElementById('modeBtn-alerts');
+            const adminBar = document.getElementById('adminMultiAgroBar');
+            const locSelect = document.getElementById('captureLocation');
+            const lockBadge = document.getElementById('pointLockBadge');
+
+            if (isAdminMode) {
+                switcherGrid.className = 'grid grid-cols-3 gap-1.5 sm:gap-2 pt-2 border-t border-stone-100';
+                btnAlerts.classList.remove('hidden');
+                adminBar.classList.remove('hidden');
+                locSelect.disabled = false;
+                lockBadge.classList.add('hidden');
+
+                VALID_PUNTOS.forEach(p => {
+                    const b = document.getElementById(`adminAgroBtn-${p}`);
+                    if (!b) return;
+                    b.className = p === currentPunto
+                        ? 'py-1.5 px-2 rounded-xl text-[11px] font-extrabold border border-amber-700 bg-amber-600 text-white shadow-2xs transition'
+                        : 'py-1.5 px-2 rounded-xl text-[11px] font-extrabold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 transition';
+                });
+            } else {
+                switcherGrid.className = 'grid grid-cols-2 gap-2 pt-2 border-t border-stone-100';
+                btnAlerts.classList.add('hidden');
+                adminBar.classList.add('hidden');
+                if (screenMode === 'alerts') {
+                    screenMode = 'capture';
+                }
+                if (isPuntoLockedByUrl) {
+                    locSelect.disabled = true;
+                    lockBadge.classList.remove('hidden');
+                }
+            }
+        }
+
+        function promptAdminAccess() {
+            if (isAdminMode) {
+                showToast('Modo Administrador ya está activo');
+                return;
+            }
+            const inp = document.getElementById('adminPinInput');
+            if (inp) inp.value = '';
+            document.getElementById('adminPinModal').classList.remove('hidden');
+            setTimeout(() => inp && inp.focus(), 50);
+        }
+
+        function closeAdminPinModal() {
+            document.getElementById('adminPinModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const inp = document.getElementById('adminPinInput');
+            const code = (inp ? inp.value : '').trim();
+            if (code === ADMIN_ACCESS_PIN) {
+                isAdminMode = true;
+                sessionStorage.setItem('bodega_admin_auth', '1');
+                closeAdminPinModal();
+                applyRolePermissionsUI();
+                renderActiveScreen();
+                showToast('Modo Administrador activado (4 Agros + Alertas)');
+            } else {
+                showToast('Clave incorrecta');
+            }
+        }
+
+        function lockAdminSession() {
+            isAdminMode = false;
+            sessionStorage.removeItem('bodega_admin_auth');
+            if (screenMode === 'alerts') setScreenMode('capture');
+            applyRolePermissionsUI();
+            renderActiveScreen();
+            showToast('Sesión de administrador cerrada');
+        }
+
+        function adminSelectPunto(p) {
+            if (!VALID_PUNTOS.includes(p)) return;
+            currentPunto = p;
+            localStorage.setItem('bodega_last_punto', currentPunto);
+            const locSelect = document.getElementById('captureLocation');
+            const dateInput = document.getElementById('captureDate');
+            if (locSelect) locSelect.value = currentPunto;
+            loadLocalDayState(currentPunto, (dateInput && dateInput.value) || getTodayISO());
+            applyRolePermissionsUI();
+            renderActiveScreen();
+            updateCloudBadge();
+            flushCloudQueue();
+            syncFromCloud(true);
+        }
+
+        // ==========================================
+        // 12. INICIALIZACIÓN CON PARÁMETRO ?punto=
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            let urlPunto = (params.get('punto') || params.get('agro') || '').trim().toUpperCase();
+            if (!urlPunto && window.location.hash) {
+                const hashClean = window.location.hash.replace(/^#/, '').toUpperCase();
+                if (VALID_PUNTOS.includes(hashClean)) {
+                    urlPunto = hashClean;
+                } else {
+                    const hashParams = new URLSearchParams(hashClean.replace(/^PUNTO=/, 'punto='));
+                    urlPunto = (hashParams.get('punto') || '').trim().toUpperCase();
+                }
+            }
+
+            const adminParam = (params.get('admin') || '').trim();
+            if (adminParam === ADMIN_ACCESS_PIN || sessionStorage.getItem('bodega_admin_auth') === '1') {
+                isAdminMode = true;
+                sessionStorage.setItem('bodega_admin_auth', '1');
+            }
+
+            const locSelect = document.getElementById('captureLocation');
+            const lockBadge = document.getElementById('pointLockBadge');
+
+            if (VALID_PUNTOS.includes(urlPunto)) {
+                currentPunto = urlPunto;
+                isPuntoLockedByUrl = true;
+                locSelect.value = currentPunto;
+                locSelect.disabled = !isAdminMode;
+                if (!isAdminMode) lockBadge.classList.remove('hidden');
+            } else {
+                const savedPunto = localStorage.getItem('bodega_last_punto');
+                if (VALID_PUNTOS.includes(savedPunto)) {
+                    currentPunto = savedPunto;
+                }
+                locSelect.value = currentPunto;
+            }
+
+            const today = getTodayISO();
+            const dateInput = document.getElementById('captureDate');
+            dateInput.value = today;
+
+            loadLocalDayState(currentPunto, today);
+            renderActiveScreen();
+            updateCloudBadge();
+            flushCloudQueue();
+            syncFromCloud(false);
+
+            dateInput.addEventListener('change', (e) => {
+                const newDate = e.target.value || getTodayISO();
+                loadLocalDayState(currentPunto, newDate);
+                renderActiveScreen();
+                syncFromCloud(true);
+            });
+
+            locSelect.addEventListener('change', (e) => {
+                if (isPuntoLockedByUrl) return;
+                currentPunto = e.target.value;
+                localStorage.setItem('bodega_last_punto', currentPunto);
+                loadLocalDayState(currentPunto, dateInput.value || getTodayISO());
+                renderActiveScreen();
+                updateCloudBadge();
+                flushCloudQueue();
+                syncFromCloud(true);
+            });
+
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                document.getElementById('clearSearchBtn').classList.toggle('hidden', searchQuery.trim().length === 0);
+                renderActiveScreen();
+            });
+
+            window.addEventListener('online', () => {
+                flushCloudQueue();
+                syncFromCloud(false);
+            });
+            window.addEventListener('offline', () => updateCloudBadge('offline'));
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    const actualToday = getTodayISO();
+                    if (dateInput.value !== actualToday) {
+                        dateInput.value = actualToday;
+                        loadLocalDayState(currentPunto, actualToday);
+                        renderActiveScreen();
+                    }
+                    flushCloudQueue();
+                    syncFromCloud(false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
